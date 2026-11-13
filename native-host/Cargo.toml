@@ -1,0 +1,8 @@
+[package]
+name = "basic-auth-gateway"
+version = "0.1.0"
+edition = "2024"
+description = "Native messaging host that answers HTTP basic-auth challenges from the OS credential store"
+publish = false
+
+[dependencies]
