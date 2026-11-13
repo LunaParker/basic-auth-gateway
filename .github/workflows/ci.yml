@@ -25,3 +25,13 @@ jobs:
       - name: Credential Manager and registry tests
         if: runner.os == 'Windows'
         run: cargo test --locked -- --ignored
+
+  extension:
+    name: Extension
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm test
