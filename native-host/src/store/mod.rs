@@ -2,6 +2,8 @@ use std::fmt;
 
 use crate::secret::Secret;
 
+#[cfg(target_os = "macos")]
+pub mod macos;
 pub mod memory;
 
 /// Service name shared by every stored item; the account is the profile id.
