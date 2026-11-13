@@ -41,3 +41,28 @@ pub trait CredentialStore {
     /// Profile ids that have a stored item, sorted.
     fn list(&self) -> Result<Vec<String>, StoreError>;
 }
+
+#[cfg(debug_assertions)]
+const TEST_STORE_VAR: &str = "BASIC_AUTH_GATEWAY_TEST_STORE";
+
+/// The OS store; debug builds use memory when `BASIC_AUTH_GATEWAY_TEST_STORE=memory`.
+pub fn open() -> Box<dyn CredentialStore> {
+    #[cfg(debug_assertions)]
+    if std::env::var(TEST_STORE_VAR).as_deref() == Ok("memory") {
+        return Box::new(memory::MemoryStore::default());
+    }
+    platform()
+}
+
+#[cfg(target_os = "macos")]
+fn platform() -> Box<dyn CredentialStore> {
+    Box::new(macos::KeychainStore)
+}
+
+#[cfg(windows)]
+fn platform() -> Box<dyn CredentialStore> {
+    Box::new(windows::CredentialManagerStore)
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
+compile_error!("basic-auth-gateway supports macOS and Windows only");
