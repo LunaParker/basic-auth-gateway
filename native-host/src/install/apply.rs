@@ -96,7 +96,11 @@ pub fn uninstall(layout: &Layout, registry: &mut dyn Registry) -> io::Result<Uni
             report.unregistered.push(target.browser);
         }
     }
-    let mut paths = vec![layout.binary.clone(), aside_path(&layout.binary)];
+    let mut paths = vec![
+        layout.binary.clone(),
+        aside_path(&layout.binary),
+        staged_path(&layout.binary),
+    ];
     paths.extend(layout.shared_manifest.clone());
     for path in paths {
         if remove_if_present(&path).is_err() {
@@ -142,16 +146,33 @@ fn aside_path(binary: &Path) -> PathBuf {
     binary.with_file_name(name)
 }
 
-/// Stages a copy and renames it into place, so a running or signed binary is never rewritten.
+fn staged_path(binary: &Path) -> PathBuf {
+    binary.with_extension("new")
+}
+
+/// Stages a copy and renames it into place, restoring the old binary if the swap fails.
 fn replace_binary(source: &Path, binary: &Path) -> io::Result<()> {
-    let staged = binary.with_extension("new");
-    fs::copy(source, &staged)?;
+    let staged = staged_path(binary);
+    if let Err(err) = fs::copy(source, &staged) {
+        let _ = fs::remove_file(&staged);
+        return Err(err);
+    }
     let aside = aside_path(binary);
     let _ = fs::remove_file(&aside);
-    if binary.exists() {
-        fs::rename(binary, &aside)?;
+    let moved = binary.exists();
+    let swapped = (|| {
+        if moved {
+            fs::rename(binary, &aside)?;
+        }
+        fs::rename(&staged, binary)
+    })();
+    if let Err(err) = swapped {
+        if moved && !binary.exists() {
+            let _ = fs::rename(&aside, binary);
+        }
+        let _ = fs::remove_file(&staged);
+        return Err(err);
     }
-    fs::rename(&staged, binary)?;
     let _ = fs::remove_file(&aside);
     Ok(())
 }
@@ -295,5 +316,16 @@ mod tests {
         let home = tempfile::tempdir().unwrap();
         let report = uninstall(&macos_layout(home.path()), &mut NoRegistry).unwrap();
         assert_eq!(report, UninstallReport::default());
+    }
+
+    #[test]
+    fn uninstall_removes_a_stray_staged_file() {
+        let home = tempfile::tempdir().unwrap();
+        let layout = macos_layout(home.path());
+        install(&layout, &fake_exe(home.path(), "v1"), ID, &mut NoRegistry).unwrap();
+        fs::write(layout.binary.with_extension("new"), "partial").unwrap();
+        let report = uninstall(&layout, &mut NoRegistry).unwrap();
+        assert!(report.leftovers.is_empty());
+        assert!(!layout.install_dir.exists());
     }
 }
