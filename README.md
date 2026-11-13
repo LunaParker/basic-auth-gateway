@@ -1,0 +1,113 @@
+# basic-auth-gateway
+
+Opens DEV and staging sites that sit behind an HTTP Basic Auth gateway without the browser's login prompt. A browser extension answers the challenge for the hosts you allowlist, and a small native host keeps the password in the macOS Keychain or the Windows Credential Manager, so it never lives in extension code, extension storage or a log.
+
+It suits teams that share one gateway login across many non-production sites, and browser automation that stalls on the login prompt.
+
+## How it works
+
+- The extension holds **profiles**: a username plus the hosts it covers, imported from a preset file.
+- When an allowlisted https host sends a Basic Auth challenge, the extension asks the native host for that profile's password and answers once. If the server refuses it, the extension cancels instead of looping, so you get the server's 401 page and a `!` on the toolbar icon.
+- The native host stores passwords by profile id in the OS credential store. The browser lets only this extension's ID start it.
+
+## Install
+
+### 1. The native host
+
+**macOS.** Build from source: an unsigned downloaded binary is quarantined and Gatekeeper blocks it.
+
+```sh
+brew install rustup && rustup default stable
+cargo install --git https://github.com/LunaParker/basic-auth-gateway basic-auth-gateway --locked
+basic-auth-gateway install
+```
+
+**Windows.** Download `basic-auth-gateway.exe` from the latest release and run `basic-auth-gateway.exe install` in a terminal. SmartScreen may warn ("More info → Run anyway"). If Smart App Control blocks it, install Rust from rustup.rs and use the `cargo install` line above.
+
+`install` copies the binary to a per-user folder (`~/Library/Application Support/basic-auth-gateway/` or `%LOCALAPPDATA%\Programs\basic-auth-gateway\`) and registers it with Brave, Chrome and Edge, whichever are installed. It needs no admin rights. `basic-auth-gateway status` shows what is registered.
+
+### 2. The extension
+
+1. Clone this repo, or unzip the extension zip from a release.
+2. Open `brave://extensions` (or `chrome://extensions`, `edge://extensions`) and turn on Developer mode.
+3. Choose **Load unpacked** and pick the `extension` folder.
+
+The extension's ID is always `cedpamncfemimokbhhadbhnelggebcdn`, which is the ID the host allows. To update, `git pull` and press the extension's reload button.
+
+### 3. A preset and a password
+
+1. Click the extension's toolbar icon to open its options.
+2. Import your team's preset and allow access to the hosts it lists.
+3. Type the password into the profile's password field. It goes straight to the credential store; the page only ever shows whether one is set.
+
+From a terminal instead, run `set` through the installed copy so the macOS Keychain trusts the binary the browser starts:
+
+```sh
+"$HOME/Library/Application Support/basic-auth-gateway/basic-auth-gateway" set <profile>
+<your password manager's CLI> | "$HOME/Library/Application Support/basic-auth-gateway/basic-auth-gateway" set <profile> --stdin
+```
+
+On Windows the installed copy is `%LOCALAPPDATA%\Programs\basic-auth-gateway\basic-auth-gateway.exe`. When the shared password rotates, set it again the same way.
+
+## Presets
+
+```json
+{
+  "format": "basic-auth-gateway/preset@1",
+  "profiles": [
+    {
+      "id": "team-dev",
+      "label": "Team DEV sites",
+      "username": "reviewer",
+      "hosts": ["*.dev.example.com", "staging.example.org"]
+    }
+  ]
+}
+```
+
+- `id`: 1 to 64 characters of `a-z`, `0-9` and `-`. `username` may not contain `:`.
+- `*.example.com` covers `example.com` and every subdomain at any depth. Anything else is one exact hostname. Use the punycode (`xn--`) form for international names.
+- Import refuses `*`, single-label wildcards such as `*.ca`, unknown keys, a rule claimed by two profiles, and any key named `password`. Presets never carry secrets.
+- Importing again replaces a profile's preset hosts and keeps the hosts you added yourself. Profiles missing from the file are kept.
+- **Wildcard only the domains your team runs.** Add hosts on domains someone else operates one at a time: a wildcard there would send the shared password to servers you don't control.
+
+`examples/example.preset.json` includes an `httpbin` profile for trying the extension against `https://httpbin.org/basic-auth/user/passwd` (password `passwd`).
+
+## The toolbar badge
+
+The icon shows nothing while things work. A `!` means the last challenge failed, and the tooltip says why:
+
+| Tooltip | What to do |
+|---|---|
+| Password refused by *host* | Set the current password for that profile. |
+| No password set for *profile* | Set one on the options page. |
+| Native host not installed | Run `basic-auth-gateway install`. |
+| Native host does not allow this extension | Reinstall the host; a fork passes `--extension-id`. |
+| Native host timed out | On macOS, look for a Keychain prompt and choose Always Allow. |
+
+When the host can't answer, the browser shows its normal login prompt, so nothing is ever worse than without the extension. If the host and extension versions don't match, the options page says so.
+
+## Security model
+
+- The password never reaches web pages: the extension has no content scripts and answers inside its service worker. It keeps no copy; the browser caches an accepted login per site for the session.
+- Host permissions cover only your profiles' hosts, only over https. Proxy challenges are never answered, and each request is answered at most once.
+- Only this extension's ID can start the native host. It writes protocol messages to stdout and never logs the password.
+- **macOS:** the Keychain item's access list trusts only the host binary that created it. Other programs, `security` in a shell included, must ask you. After a rebuild the first read asks once for Always Allow.
+- **Windows:** Credential Manager has no per-app lock, so any program running as you can read the credential.
+
+## Uninstall
+
+`basic-auth-gateway uninstall` removes the registrations and the installed binary. Add `--purge` to delete the stored passwords too. Then remove the extension from the browser.
+
+## Forks
+
+A fork with its own extension key has its own ID. Put the fork's public key in `extension/manifest.json`, then run `basic-auth-gateway install --extension-id <id>`.
+
+## Development
+
+```sh
+cd native-host && cargo test   # the host
+npm test                       # the extension (Node 22 or later, no dependencies)
+```
+
+`cargo test -- --ignored` also runs the tests that touch the real Keychain or Credential Manager. The manual checklist is in `docs/testing.md`.

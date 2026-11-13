@@ -1,0 +1,36 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install stable --profile minimal
+      - run: rustup default stable
+      - name: Test and build the host
+        working-directory: native-host
+        run: |
+          cargo test --locked
+          cargo build --release --locked
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item native-host/target/release/basic-auth-gateway.exe dist/
+          Get-ChildItem extension -Exclude test |
+            Compress-Archive -DestinationPath "dist/basic-auth-gateway-extension-$env:GITHUB_REF_NAME.zip"
+      - name: Publish the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $flags = @('--title', $env:GITHUB_REF_NAME, '--generate-notes')
+          if ($env:GITHUB_REF_NAME -like '*-*') { $flags += '--prerelease' }
+          gh release create $env:GITHUB_REF_NAME (Get-ChildItem dist).FullName @flags
