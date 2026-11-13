@@ -4,6 +4,10 @@ use std::path::{Path, PathBuf};
 
 use serde_json::json;
 
+pub mod apply;
+#[cfg(windows)]
+pub mod registry;
+
 pub const HOST_NAME: &str = "dev.lunaparker.basic_auth_gateway";
 /// ID of the extension whose public key is in `extension/manifest.json`.
 pub const DEFAULT_EXTENSION_ID: &str = "cedpamncfemimokbhhadbhnelggebcdn";
