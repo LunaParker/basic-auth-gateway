@@ -83,11 +83,15 @@ async function releaseOrigins(before, after) {
   if (origins.length) await chrome.permissions.remove({ origins });
 }
 
-async function removeHost(profiles, id, rule) {
-  const next = removeExtraHost(profiles, id, rule);
-  await state.saveProfiles(next);
-  await releaseOrigins(profiles, next);
-  await render();
+async function removeHost(profiles, id, rule, message) {
+  try {
+    const next = removeExtraHost(profiles, id, rule);
+    await state.saveProfiles(next);
+    await releaseOrigins(profiles, next);
+    await render();
+  } catch (error) {
+    say(message, `Could not remove ${rule}: ${error.message}`, 'problem');
+  }
 }
 
 async function renderProfile(profile, profiles, refusal, hostOk) {
@@ -118,7 +122,7 @@ async function renderProfile(profile, profiles, refusal, hostOk) {
   if (flash?.profileId === profile.id) say(formMessage, flash.text, flash.tone);
 
   $('.preset-hosts', card).append(...profile.presetHosts.map((rule) => hostItem(rule)));
-  const extras = profile.extraHosts.map((rule) => hostItem(rule, () => removeHost(profiles, profile.id, rule)));
+  const extras = profile.extraHosts.map((rule) => hostItem(rule, () => removeHost(profiles, profile.id, rule, formMessage)));
   $('.extra-hosts', card).append(...(extras.length ? extras : [el('li', 'empty-item', 'None yet')]));
 
   $('.password-form', card).addEventListener('submit', async (event) => {
@@ -129,11 +133,16 @@ async function renderProfile(profile, profiles, refusal, hostOk) {
     if (!value) return;
     try {
       await host.setPassword(profile.id, value);
+    } catch (error) {
+      say(formMessage, `Could not save the password: ${problem(error)}`, 'problem');
+      return;
+    }
+    try {
       await state.forgetRefusal(profile.id);
       flash = { profileId: profile.id, text: `Password saved for ${profile.label}.`, tone: 'ok', focus: '.password-input' };
       await render();
-    } catch (error) {
-      say(formMessage, `Could not save the password: ${problem(error)}`, 'problem');
+    } catch {
+      say(formMessage, 'Password saved, but the page could not refresh. Reload it.', 'problem');
     }
   });
 
@@ -146,16 +155,20 @@ async function renderProfile(profile, profiles, refusal, hostOk) {
       say(formMessage, error.message, 'problem');
       return;
     }
+    if (profile.presetHosts.includes(next.rule) || profile.extraHosts.includes(next.rule)) {
+      say(formMessage, `${next.rule} is already covered by this profile.`, 'problem');
+      return;
+    }
     // permissions.request needs the click's user gesture, so it runs before any await.
-    chrome.permissions.request({ origins: [originPattern(parseRule(next.rule))] }).then(
-      async (granted) => {
+    chrome.permissions
+      .request({ origins: [originPattern(parseRule(next.rule))] })
+      .then(async (granted) => {
         if (!granted) return say(formMessage, `Access to ${next.rule} was not granted, so it was not added.`, 'problem');
         await state.saveProfiles(next.profiles);
         flash = { profileId: profile.id, text: `Added ${next.rule}.`, tone: 'ok', focus: '.host-input' };
         await render();
-      },
-      (error) => say(formMessage, error.message, 'problem'),
-    );
+      })
+      .catch((error) => say(formMessage, error.message, 'problem'));
   });
 
   const remove = $('.remove-profile', card);
@@ -175,11 +188,15 @@ async function renderProfile(profile, profiles, refusal, hostOk) {
       say(message, `Not removed: the stored password could not be deleted. ${problem(error)}`, 'problem');
       return;
     }
-    const next = removeProfile(profiles, profile.id);
-    await state.saveProfiles(next);
-    await state.forgetRefusal(profile.id);
-    await releaseOrigins(profiles, next);
-    await render();
+    try {
+      const next = removeProfile(profiles, profile.id);
+      await state.saveProfiles(next);
+      await state.forgetRefusal(profile.id);
+      await releaseOrigins(profiles, next);
+      await render();
+    } catch (error) {
+      say(message, `Could not finish removing the profile: ${error.message}`, 'problem');
+    }
   });
 
   return card;
@@ -263,7 +280,7 @@ $('#preset-file').addEventListener('change', async (event) => {
     const incoming = validatePreset(JSON.parse(await file.text()));
     const stored = await state.profiles();
     const merged = mergePreset(stored, incoming);
-    pendingImport = { merged, origins: originsFor(merged) };
+    pendingImport = { incoming, origins: originsFor(merged) };
     showPreview(incoming, stored);
   } catch (error) {
     say(message, error instanceof SyntaxError ? 'The file is not valid JSON.' : error.message, 'problem');
@@ -272,20 +289,22 @@ $('#preset-file').addEventListener('change', async (event) => {
 
 $('#preset-import').addEventListener('click', () => {
   if (!pendingImport) return;
-  const { merged, origins } = pendingImport;
+  const { incoming, origins } = pendingImport;
   const message = $('#import-message');
-  chrome.permissions.request({ origins }).then(
-    async (granted) => {
+  // permissions.request needs the click's user gesture, so it runs before any await.
+  chrome.permissions
+    .request({ origins })
+    .then(async (granted) => {
       if (!granted) return say(message, 'Host access was not granted, so nothing was imported.', 'problem');
-      const before = await state.profiles();
+      const current = await state.profiles();
+      const merged = mergePreset(current, incoming);
       await state.saveProfiles(merged);
-      await releaseOrigins(before, merged);
+      await releaseOrigins(current, merged);
       resetImport();
       say(message, 'Imported.', 'ok');
       await render();
-    },
-    (error) => say(message, error.message, 'problem'),
-  );
+    })
+    .catch((error) => say(message, error.message, 'problem'));
 });
 
 $('#preset-cancel').addEventListener('click', () => {
