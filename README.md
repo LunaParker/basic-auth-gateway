@@ -17,18 +17,21 @@ It suits teams that share one gateway login across many non-production sites, an
 **macOS.** Build from source: an unsigned downloaded binary is quarantined and Gatekeeper blocks it.
 
 ```sh
-brew install rustup && rustup default stable
+xcode-select --install    # once, if the command line tools aren't installed
+brew install rustup
+export PATH="$(brew --prefix rustup)/bin:$HOME/.cargo/bin:$PATH"   # add this line to ~/.zshrc too
+rustup default stable
 cargo install --git https://github.com/LunaParker/basic-auth-gateway basic-auth-gateway --locked
 basic-auth-gateway install
 ```
 
-**Windows.** Download `basic-auth-gateway.exe` from the latest release and run `basic-auth-gateway.exe install` in a terminal. SmartScreen may warn ("More info → Run anyway"). If Smart App Control blocks it, install Rust from rustup.rs and use the `cargo install` line above.
+**Windows.** Download `basic-auth-gateway.exe` from the latest release and run `basic-auth-gateway.exe install` in a terminal. SmartScreen may warn ("More info → Run anyway"). If Smart App Control blocks it, install Rust from rustup.rs and use the `cargo install` line above (building on Windows also needs the Visual Studio C++ Build Tools, which rustup offers to install).
 
 `install` copies the binary to a per-user folder (`~/Library/Application Support/basic-auth-gateway/` or `%LOCALAPPDATA%\Programs\basic-auth-gateway\`) and registers it with Brave, Chrome and Edge, whichever are installed. It needs no admin rights. `basic-auth-gateway status` shows what is registered.
 
 ### 2. The extension
 
-1. Clone this repo, or unzip the extension zip from a release.
+1. Clone this repo, or unzip the extension zip from a release into a folder you'll keep (the browser loads it from there).
 2. Open `brave://extensions` (or `chrome://extensions`, `edge://extensions`) and turn on Developer mode.
 3. Choose **Load unpacked** and pick the `extension` folder.
 
