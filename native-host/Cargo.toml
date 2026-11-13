@@ -6,3 +6,6 @@ description = "Native messaging host that answers HTTP basic-auth challenges fro
 publish = false
 
 [dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+zeroize = "1.9.1"
