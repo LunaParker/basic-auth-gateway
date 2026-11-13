@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-12T22:30:00Z",
+  "title": "Design System: Basic Auth Gateway options page",
+  "extensions": {
+    "colorMeta": {
+      "action-blue": { "role": "primary", "displayName": "Settings Blue", "canonical": "#1a73e8", "tonalRamp": ["#0b2a5c", "#0f3f8c", "#1257bd", "#1a73e8", "#4b8df0", "#8ab4f8", "#c2d9fb", "#e8f0fe"] },
+      "page": { "role": "neutral", "displayName": "Page White", "canonical": "#ffffff", "tonalRamp": ["#202124", "#3c4043", "#5f6368", "#80868b", "#bdc1c6", "#dadce0", "#f1f3f4", "#ffffff"] },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#202124", "tonalRamp": ["#202124", "#3c4043", "#5f6368", "#80868b", "#9aa0a6", "#bdc1c6", "#dadce0", "#f1f3f4"] },
+      "refusal-red": { "role": "semantic", "displayName": "Refusal Red", "canonical": "#c5221f", "tonalRamp": ["#5c0f0d", "#8a1715", "#c5221f", "#d93025", "#ea4335", "#f28b82", "#fad2cf", "#fce8e6"] },
+      "connected-green": { "role": "semantic", "displayName": "Connected Green", "canonical": "#137333", "tonalRamp": ["#0b3d1b", "#0d5426", "#137333", "#188038", "#34a853", "#81c995", "#ceead6", "#e6f4ea"] },
+      "caution-amber": { "role": "semantic", "displayName": "Caution Amber", "canonical": "#b06000", "tonalRamp": ["#4d2900", "#7a4300", "#b06000", "#e37400", "#f9ab00", "#fdd663", "#feefc3", "#fef7e0"] }
+    },
+    "typographyMeta": {
+      "title": { "displayName": "Title", "purpose": "Page title in the top bar." },
+      "headline": { "displayName": "Headline", "purpose": "Card headings." },
+      "body": { "displayName": "Body", "purpose": "Default text, inputs and buttons." },
+      "label": { "displayName": "Label", "purpose": "Field labels, fact terms, list labels, badges." },
+      "code": { "displayName": "Code", "purpose": "Ids, usernames and host rules in monospace." }
+    },
+    "shadows": [],
+    "motion": [],
+    "breakpoints": [
+      { "name": "narrow", "value": "40rem" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single blue action in a form.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Save password</button>",
+      "css": ".ds-btn { height: 36px; padding: 0 16px; border: 1px solid #dadce0; border-radius: 4px; background: #fff; color: #1a73e8; font: 500 14px system-ui, sans-serif; cursor: pointer; } .ds-btn:hover { background: #f8f9fa; } .ds-btn-primary { background: #1a73e8; border-color: #1a73e8; color: #fff; } .ds-btn-primary:hover { background: #1a73e8; filter: brightness(1.08); } .ds-btn:focus-visible { outline: 2px solid #1a73e8; outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Quiet action on the card surface with a blue label.",
+      "html": "<button class=\"ds-btn-secondary\">Add host</button>",
+      "css": ".ds-btn-secondary { height: 36px; padding: 0 16px; border: 1px solid #dadce0; border-radius: 4px; background: #fff; color: #1a73e8; font: 500 14px system-ui, sans-serif; cursor: pointer; } .ds-btn-secondary:hover { background: #f8f9fa; } .ds-btn-secondary:focus-visible { outline: 2px solid #1a73e8; outline-offset: 2px; }"
+    },
+    {
+      "name": "Danger Button (armed)",
+      "kind": "button",
+      "refersTo": "button-danger-armed",
+      "description": "Remove profile after the first click: red tint, label asks for a second click.",
+      "html": "<button class=\"ds-btn-danger\" data-armed=\"true\">Click again to remove</button>",
+      "css": ".ds-btn-danger { height: 36px; padding: 0 16px; border: 1px solid #dadce0; border-radius: 4px; background: #fff; color: #c5221f; font: 500 14px system-ui, sans-serif; cursor: pointer; } .ds-btn-danger[data-armed=\"true\"] { background: #fce8e6; border-color: #c5221f; } .ds-btn-danger:focus-visible { outline: 2px solid #1a73e8; outline-offset: 2px; }"
+    },
+    {
+      "name": "Profile Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Hairline card with a tinted header band, badges at the right and an aligned facts grid.",
+      "html": "<section class=\"ds-card\"><div class=\"ds-hd\"><div><h2>Team staging</h2><p class=\"ds-sub\"><code>team-staging</code></p></div><span class=\"ds-badge ds-bad\">No password</span></div><div class=\"ds-bd\"><dl class=\"ds-facts\"><div><dt>User</dt><dd><code>deploy</code></dd></div><div><dt>Password</dt><dd>Not set</dd></div><div><dt>Last refusal</dt><dd>None</dd></div></dl></div></section>",
+      "css": ".ds-card { border: 1px solid #dadce0; border-radius: 8px; background: #fff; color: #202124; font: 14px/1.45 system-ui, sans-serif; } .ds-hd { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid #dadce0; background: #f8f9fa; border-radius: 8px 8px 0 0; } .ds-hd h2 { margin: 0; font-size: 16px; font-weight: 500; } .ds-sub { margin: 2px 0 0; color: #5f6368; } .ds-sub code, .ds-facts code { font: 12.5px ui-monospace, Menlo, monospace; } .ds-bd { padding: 14px 16px 16px; } .ds-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 20px; margin: 0; } .ds-facts > div:first-child { grid-column: span 2; } .ds-facts dt { font-size: 12px; color: #5f6368; } .ds-facts dd { margin: 0; } .ds-badge { font-size: 12px; font-weight: 500; padding: 2px 10px; border-radius: 12px; } .ds-bad { background: #fce8e6; color: #c5221f; }"
+    },
+    {
+      "name": "Badges",
+      "kind": "chip",
+      "refersTo": "badge-neutral",
+      "description": "Neutral, good, bad and warn badge variants.",
+      "html": "<span class=\"ds-b\">New</span> <span class=\"ds-b ds-good\">Connected</span> <span class=\"ds-b ds-bad\">Refused</span> <span class=\"ds-b ds-warn\">Changes</span>",
+      "css": ".ds-b { display: inline-block; font: 500 12px system-ui, sans-serif; padding: 2px 10px; border-radius: 12px; background: #fff; border: 1px solid #dadce0; color: #5f6368; } .ds-good { background: #e6f4ea; border-color: transparent; color: #137333; } .ds-bad { background: #fce8e6; border-color: transparent; color: #c5221f; } .ds-warn { background: #fef7e0; border-color: transparent; color: #b06000; }"
+    },
+    {
+      "name": "Status Banner",
+      "kind": "custom",
+      "refersTo": "banner-ok",
+      "description": "Host status row; info, ok and problem tones.",
+      "html": "<p class=\"ds-banner ds-ok\">Native host is connected.</p>",
+      "css": ".ds-banner { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 16px; border-radius: 8px; background: #f8f9fa; color: #5f6368; font: 14px/1.45 system-ui, sans-serif; } .ds-banner::before { content: \"\"; flex: none; width: 10px; height: 10px; border-radius: 50%; background: currentColor; } .ds-ok { background: #e6f4ea; color: #137333; }"
+    },
+    {
+      "name": "Host Chip",
+      "kind": "chip",
+      "refersTo": "host-chip",
+      "description": "Monospace pill for a host rule.",
+      "html": "<span class=\"ds-chip\">*.example.com</span>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; padding: 2px 10px; border: 1px solid #dadce0; border-radius: 14px; background: #fff; color: #202124; font: 12.5px ui-monospace, Menlo, monospace; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "36px field with a darker stroke and a blue focus ring.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"e.g. app.example.net\">",
+      "css": ".ds-input { height: 36px; padding: 0 12px; border: 1px solid #80868b; border-radius: 4px; background: #fff; color: #202124; font: 14px system-ui, sans-serif; } .ds-input::placeholder { color: #5f6368; opacity: 1; } .ds-input:focus-visible { outline: 2px solid #1a73e8; outline-offset: -1px; border-color: #1a73e8; }"
+    },
+    {
+      "name": "Import Preview Row",
+      "kind": "custom",
+      "refersTo": "caution-note",
+      "description": "A changed profile with its amber caution before host access is requested.",
+      "html": "<div class=\"ds-row\"><div class=\"ds-head\"><span class=\"ds-what\">Team staging</span><span class=\"ds-warnb\">Changes</span></div><p class=\"ds-detail\">Adds <code>*.example.com</code></p><p class=\"ds-caution\">Its stored password will also be sent to <code>*.example.com</code>. Import only if you trust where this preset came from.</p></div>",
+      "css": ".ds-row { padding: 10px 0; border-bottom: 1px solid #dadce0; color: #202124; font: 14px/1.45 system-ui, sans-serif; } .ds-head { display: flex; align-items: center; gap: 8px; } .ds-what { font-weight: 500; } .ds-warnb { font: 500 12px system-ui, sans-serif; padding: 2px 10px; border-radius: 12px; background: #fef7e0; color: #b06000; } .ds-detail { margin: 4px 0 0; color: #5f6368; } .ds-row code { font: 12.5px ui-monospace, Menlo, monospace; } .ds-caution { margin: 6px 0 0; padding: 6px 10px; border-radius: 4px; background: #fef7e0; color: #b06000; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Settings Page",
+    "overview": "A category-standard settings page, built to the craft level of the browser's own settings. It states status plainly and refuses ornament and any metaphor a reader would have to learn. White page (graphite in dark), cards with a hairline border and soft radius, rows divided by hairlines, one blue for actions, focus and links, grey secondary text. Colour carries meaning only: red for refusals and destructive actions, green for a connected host, amber for a trust caution.",
+    "keyCharacteristics": [
+      "One blue (action, focus, links); semantic colours are state, never decoration.",
+      "Cards with a tinted header band and hairline dividers; no shadows.",
+      "System UI font throughout; monospace only for ids, usernames and host rules.",
+      "Every colour is a token with a dark-theme counterpart, switched by prefers-color-scheme.",
+      "No motion beyond control state changes."
+    ],
+    "rules": [
+      { "name": "The Meaning-Only Colour Rule", "body": "Red, green and amber appear only when they state something: refusal or destruction, connection or success, a trust change. A neutral state is grey, never tinted.", "section": "colors" },
+      { "name": "The Words-Beside-Colour Rule", "body": "Every tinted state also carries a text label. Colour is never the only signal.", "section": "colors" },
+      { "name": "The Mono-For-Machine-Text Rule", "body": "Monospace marks values the reader might copy or compare (ids, usernames, host rules); never headings or prose.", "section": "typography" },
+      { "name": "The Hairline-Not-Shadow Rule", "body": "Separate surfaces with a 1px hairline and a tonal step. Do not add shadows.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do use Settings Blue only for primary actions, focus, links and secondary button labels.",
+      "Do pair every tinted state with a text label and keep each semantic colour to its one meaning.",
+      "Do define every new colour as a light token with a dark counterpart and switch through prefers-color-scheme.",
+      "Do separate surfaces with hairlines and the header band grey; keep cards flat.",
+      "Do keep controls 36px high with a 4px radius, and 8px radius on cards and banners.",
+      "Do show every trust-changing consequence in an amber caution before the user confirms, and make destructive actions two-step.",
+      "Do use the system UI font and reserve monospace for ids, usernames and host rules."
+    ],
+    "donts": [
+      "Don't add shadows, gradients or decorative motion; the page animates nothing beyond control states.",
+      "Don't use red for anything but refusals and destruction, or green for anything but connection and success.",
+      "Don't load web fonts or remote assets; the extension content security policy forbids them.",
+      "Don't introduce a second accent colour alongside the blue.",
+      "Don't show or imply a password value anywhere on the page."
+    ]
+  }
+}

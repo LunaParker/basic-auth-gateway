@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Basic Auth Gateway</title>
+  <link rel="stylesheet" href="options.css">
+  <script type="module" src="options.js"></script>
+</head>
+<body>
+  <header class="top"><h1>Basic Auth Gateway</h1></header>
+  <main>
+    <p id="host-status" class="banner" role="status" data-tone="info">Checking the native host…</p>
+
+    <section class="card" aria-labelledby="import-heading">
+      <div class="hd"><h2 id="import-heading">Import a preset</h2></div>
+      <div class="bd">
+        <div class="import-row">
+          <p class="lede">A preset lists profiles, their username and the hosts they cover. It never contains a password.</p>
+          <label class="file-pick">
+            <span class="sr-only">Preset file</span>
+            <input type="file" id="preset-file" accept=".json,application/json">
+          </label>
+        </div>
+        <div id="preset-preview" hidden>
+          <ul id="preset-summary" class="changes"></ul>
+          <div class="actions">
+            <button type="button" id="preset-import" class="primary">Import and allow these hosts</button>
+            <button type="button" id="preset-cancel">Cancel</button>
+          </div>
+        </div>
+        <p id="import-message" class="message" role="alert"></p>
+      </div>
+    </section>
+
+    <p id="no-profiles" class="empty">No profiles yet. Import your team's preset to start.</p>
+    <div id="profiles"></div>
+    <p id="live" class="sr-only" role="status" aria-live="polite"></p>
+  </main>
+
+  <template id="profile-template">
+    <section class="card profile">
+      <div class="hd">
+        <div>
+          <h2 class="profile-label"></h2>
+          <p class="sub"><code class="profile-id"></code></p>
+        </div>
+        <div class="badges"></div>
+      </div>
+      <div class="bd">
+        <p class="refusal-alert" role="alert" hidden></p>
+        <dl class="facts">
+          <div><dt>User</dt><dd><code class="profile-username"></code></dd></div>
+          <div><dt>Password</dt><dd class="password-state"></dd></div>
+          <div class="refusal-fact"><dt>Last refusal</dt><dd class="refusal"></dd></div>
+        </dl>
+        <h3 class="list-label">Hosts from the preset</h3>
+        <ul class="hosts preset-hosts"></ul>
+        <h3 class="list-label">Hosts you added</h3>
+        <ul class="hosts extra-hosts"></ul>
+        <div class="forms">
+          <form class="password-form">
+            <label>New password
+              <span class="field"><input type="password" class="password-input" autocomplete="new-password" required><button type="submit" class="primary">Save password</button></span>
+            </label>
+          </form>
+          <form class="host-form">
+            <label>Add a host
+              <span class="field"><input type="text" class="host-input" placeholder="e.g. app.example.net" spellcheck="false" autocapitalize="off" required><button type="submit">Add host</button></span>
+            </label>
+          </form>
+        </div>
+        <p class="message form-message" role="status"></p>
+        <div class="foot">
+          <button type="button" class="remove-profile danger">Remove profile</button>
+          <p class="message" role="alert"></p>
+        </div>
+      </div>
+    </section>
+  </template>
+</body>
+</html>
