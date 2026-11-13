@@ -1,4 +1,6 @@
 //! Native messaging host that stores and returns basic-auth passwords by profile id.
+pub mod cli;
+pub mod commands;
 pub mod handler;
 pub mod install;
 pub mod messaging;
