@@ -3,3 +3,5 @@ pub mod handler;
 pub mod protocol;
 pub mod secret;
 pub mod store;
+#[cfg(windows)]
+pub mod winutil;

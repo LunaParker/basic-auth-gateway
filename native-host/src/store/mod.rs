@@ -5,6 +5,8 @@ use crate::secret::Secret;
 #[cfg(target_os = "macos")]
 pub mod macos;
 pub mod memory;
+#[cfg(windows)]
+pub mod windows;
 
 /// Service name shared by every stored item; the account is the profile id.
 pub const SERVICE: &str = "basic-auth-gateway";
