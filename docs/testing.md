@@ -24,10 +24,10 @@ Run `basic-auth-gateway uninstall` (without `--purge`), restart the browser, and
 - Expected: the browser's own login prompt appears; cancel it. The badge shows `!` with "Native host not installed". The options page says the host is not installed.
 - Run `basic-auth-gateway install` again and reload the options page: it reports the host as connected.
 
-## 4. macOS only: the Keychain trusts only the host
+## 4. macOS only: the Keychain access list names the host
 
 - After installing a different build of the host, such as a new release, the first visit to a covered host asks once for Keychain access. Choose Always Allow; later visits don't ask. Reinstalling the same build doesn't ask.
-- `security find-generic-password -s basic-auth-gateway -a httpbin -w` in a shell asks for permission instead of printing the password.
+- `security find-generic-password -s basic-auth-gateway -a httpbin -w` in a shell asks for permission instead of printing the password. This checks casual reading only: a program running as you can still launch the installed host and ask it for the password.
 
 ## 5. A real site from your team's preset
 

@@ -88,15 +88,16 @@ The icon shows nothing while things work. A `!` means the last challenge failed,
 | Native host does not allow this extension | Reinstall the host; a fork passes `--extension-id`. |
 | Native host timed out | On macOS, look for a Keychain prompt and choose Always Allow. |
 
-When the host can't answer, the browser shows its normal login prompt, so nothing is ever worse than without the extension. If the host and extension versions don't match, the options page says so.
+When the host can't answer, the browser shows its normal login prompt, so nothing is ever worse than without the extension. If the host and extension protocol versions don't match (the protocol number, not the release version), the options page says so.
 
 ## Security model
 
 - The password never reaches web pages: the extension has no content scripts and answers inside its service worker. It keeps no copy; the browser caches an accepted login per site for the session.
 - Host permissions cover only your profiles' hosts, only over https. Proxy challenges are never answered, and each request is answered at most once.
 - Only this extension's ID can start the native host. It writes protocol messages to stdout and never logs the password.
-- **macOS:** the Keychain item's access list trusts only the host binary that created it. Other programs, `security` in a shell included, must ask you. After you install a different build, such as a new release, the first read asks once for Always Allow; reinstalling the same build doesn't ask.
-- **Windows:** Credential Manager has no per-app lock, so any program running as you can read the credential.
+- **macOS:** the Keychain item's access list trusts only the host binary that created it, so other programs, `security` in a shell included, get a prompt instead of reading the item directly. This guards against casual reading, not against malware running as you: any program running as you can launch the installed host and ask it for the password, or edit the unpacked extension. Choose Always Allow only right after you installed a new build yourself; a prompt at any other time is one to refuse. Reinstalling the same build doesn't ask.
+- **Windows:** Credential Manager has no per-app protection at all, so any program running as you can read the credential.
+- A host reached by clicking through a certificate warning still gets the password: the extension answers any covered https host the browser lets you load.
 
 ## Uninstall
 
