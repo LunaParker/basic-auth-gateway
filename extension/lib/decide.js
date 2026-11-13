@@ -1,5 +1,5 @@
-// First challenge for a covered https host: answer. A second one for the same request means
-// the server refused the password, so cancel and let the 401 page show.
+// First challenge from a covered https host in a request: answer. A repeat from the same host
+// means the password was refused, so cancel; a redirect to another covered host is answered.
 import { findProfile } from './match.js';
 
 export function decide(details, profiles, answered) {
@@ -14,6 +14,6 @@ export function decide(details, profiles, answered) {
   const host = url.hostname.toLowerCase();
   const profile = findProfile(profiles, host);
   if (!profile) return { action: 'pass', reason: 'no-profile' };
-  if (answered.has(details.requestId)) return { action: 'cancel', profile, host };
+  if (answered.get(details.requestId)?.hosts.has(host)) return { action: 'cancel', profile, host };
   return { action: 'answer', profile, host };
 }

@@ -23,10 +23,11 @@ test('answers the first challenge for a covered host', () => {
   assert.deepEqual(decide(details(), [team], new Map()), { action: 'answer', profile: team, host: 'www.dev.example.com' });
 });
 
-test('cancels a second challenge for the same request only', () => {
-  const answered = new Map([['1', { at: 0 }]]);
+test('cancels a repeat challenge from the same host and request only', () => {
+  const answered = new Map([['1', { at: 0, hosts: new Map([['www.dev.example.com', 'team-dev']]) }]]);
   assert.equal(decide(details(), [team], answered).action, 'cancel');
   assert.equal(decide(details({ requestId: '2' }), [team], answered).action, 'answer');
+  assert.equal(decide(details({ url: 'https://b.dev.example.com/' }), [team], answered).action, 'answer');
 });
 
 test('the most specific profile answers', () => {

@@ -312,4 +312,4 @@ $('#preset-cancel').addEventListener('click', () => {
   say($('#import-message'), '');
 });
 
-render();
+render().catch((error) => say($('#host-status'), problem(error), 'problem'));

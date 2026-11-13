@@ -35,15 +35,17 @@ export function createChallenges({ getPassword, now = Date.now }) {
     }
     const result = await passwordFor(profile.id);
     if (!result.ok) return { response: {}, event: { type: result.reason, profileId: profile.id, host } };
-    answered.set(details.requestId, { at: now(), profileId: profile.id });
+    const entry = answered.get(details.requestId) ?? { at: now(), hosts: new Map() };
+    entry.hosts.set(host, profile.id);
+    answered.set(details.requestId, entry);
     return { response: { authCredentials: { username: profile.username, password: result.password } }, event: null };
   }
 
-  // True when a request we answered finished without a 401, so the password worked.
+  // Profile ids whose password worked: non-empty once per answered request that finished without a 401.
   function finished(requestId, statusCode) {
     const entry = answered.get(requestId);
     answered.delete(requestId);
-    return Boolean(entry) && statusCode !== 401;
+    return entry && statusCode !== 401 ? [...new Set(entry.hosts.values())] : [];
   }
 
   return { handle, finished, forget: (requestId) => answered.delete(requestId), size: () => answered.size };

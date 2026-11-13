@@ -39,7 +39,10 @@ chrome.webRequest.onAuthRequired.addListener(
 );
 
 chrome.webRequest.onCompleted.addListener((details) => {
-  if (challenges.finished(details.requestId, details.statusCode)) showBadge(CLEAR).catch(() => {});
+  const worked = challenges.finished(details.requestId, details.statusCode);
+  if (!worked.length) return;
+  showBadge(CLEAR).catch(() => {});
+  for (const profileId of worked) state.forgetRefusal(profileId).catch(() => {});
 }, FILTER);
 
 chrome.webRequest.onErrorOccurred.addListener((details) => {
