@@ -95,7 +95,7 @@ When the host can't answer, the browser shows its normal login prompt, so nothin
 - The password never reaches web pages: the extension has no content scripts and answers inside its service worker. It keeps no copy; the browser caches an accepted login per site for the session.
 - Host permissions cover only your profiles' hosts, only over https. Proxy challenges are never answered, and each request is answered at most once.
 - Only this extension's ID can start the native host. It writes protocol messages to stdout and never logs the password.
-- **macOS:** the Keychain item's access list trusts only the host binary that created it. Other programs, `security` in a shell included, must ask you. After a rebuild the first read asks once for Always Allow.
+- **macOS:** the Keychain item's access list trusts only the host binary that created it. Other programs, `security` in a shell included, must ask you. After you install a different build, such as a new release, the first read asks once for Always Allow; reinstalling the same build doesn't ask.
 - **Windows:** Credential Manager has no per-app lock, so any program running as you can read the credential.
 
 ## Uninstall

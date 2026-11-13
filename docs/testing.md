@@ -26,7 +26,7 @@ Run `basic-auth-gateway uninstall` (without `--purge`), restart the browser, and
 
 ## 4. macOS only: the Keychain trusts only the host
 
-- After rebuilding and reinstalling the host, the first visit to a covered host asks once for Keychain access. Choose Always Allow; later visits don't ask.
+- After installing a different build of the host, such as a new release, the first visit to a covered host asks once for Keychain access. Choose Always Allow; later visits don't ask. Reinstalling the same build doesn't ask.
 - `security find-generic-password -s basic-auth-gateway -a httpbin -w` in a shell asks for permission instead of printing the password.
 
 ## 5. A real site from your team's preset
