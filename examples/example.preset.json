@@ -1,0 +1,17 @@
+{
+  "format": "basic-auth-gateway/preset@1",
+  "profiles": [
+    {
+      "id": "team-dev",
+      "label": "Team DEV and staging sites",
+      "username": "reviewer",
+      "hosts": ["*.dev.example.com", "*.stage.example.com", "staging.example.org"]
+    },
+    {
+      "id": "httpbin",
+      "label": "httpbin basic-auth test",
+      "username": "user",
+      "hosts": ["httpbin.org"]
+    }
+  ]
+}
