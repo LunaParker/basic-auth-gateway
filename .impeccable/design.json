@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-18T12:00:00Z",
+  "generatedAt": "2026-11-18T21:09:49Z",
   "title": "Design System: Basic Auth Gateway options page",
   "extensions": {
     "colorMeta": {
@@ -212,8 +212,8 @@
       "name": "Add / Edit Dialog",
       "kind": "custom",
       "refersTo": "dialog",
-      "description": "Flat native dialog: hairline border, 8px radius, no shadow, scrim backdrop. Field groups stack label, control, error line, help line; Cancel and primary sit bottom right.",
-      "html": "<dialog open class=\"ds-dialog\"><h2>Add profile</h2><div class=\"ds-group\"><label for=\"d-u\">Username</label><input id=\"d-u\" class=\"ds-input ds-mono\" aria-invalid=\"true\"><p class=\"ds-error\">Enter a username.</p></div><div class=\"ds-group\"><label for=\"d-h\">Hosts</label><textarea id=\"d-h\" class=\"ds-mono\" rows=\"3\"></textarea><p class=\"ds-help\">One per line.</p></div><div class=\"ds-dfoot\"><button class=\"ds-btn-secondary\">Cancel</button> <button class=\"ds-btn-primary\">Add profile</button></div></dialog>",
+      "description": "Flat native dialog: hairline border, 8px radius, no shadow, scrim backdrop. Field groups stack label, control, error line, help line. A message line sits between the groups and the buttons, outside the part that goes inert, so a failed save is announced. Cancel and primary sit bottom right; while saving the groups go inert, the primary reads \"Saving…\", Cancel is disabled and Escape is held, and afterwards focus returns to the first invalid field or the primary.",
+      "html": "<dialog open class=\"ds-dialog\"><h2>Add profile</h2><div class=\"ds-group\"><label for=\"d-u\">Username</label><input id=\"d-u\" class=\"ds-input ds-mono\" aria-invalid=\"true\"><p class=\"ds-error\">Must be non-empty and contain no \":\"</p></div><div class=\"ds-group\"><label for=\"d-h\">Hosts</label><textarea id=\"d-h\" class=\"ds-mono\" rows=\"3\"></textarea><p class=\"ds-help\">One per line.</p></div><div class=\"ds-dfoot\"><button class=\"ds-btn-secondary\">Cancel</button> <button class=\"ds-btn-primary\">Add profile</button></div></dialog>",
       "css": ".ds-dialog { position: static; width: min(32rem, 100%); padding: 20px; border: 1px solid #dadce0; border-radius: 8px; background: #fff; color: #202124; font: 14px/1.45 system-ui, sans-serif; } .ds-dialog h2 { margin: 0 0 8px; font-size: 16px; font-weight: 500; } .ds-group { display: grid; gap: 4px; margin-bottom: 14px; } .ds-group label, .ds-help, .ds-error { font-size: 12px; margin: 0; } .ds-group label, .ds-help { color: #5f6368; } .ds-error { color: #c5221f; } .ds-group input, .ds-group textarea { width: 100%; padding: 0 12px; border: 1px solid #80868b; border-radius: 4px; background: #fff; color: #202124; } .ds-group input { height: 36px; } .ds-group textarea { padding: 7px 12px; resize: vertical; } .ds-mono { font: 13px/1.5 ui-monospace, Menlo, monospace; } [aria-invalid=\"true\"] { border-color: #c5221f !important; } .ds-dfoot { display: flex; justify-content: flex-end; gap: 8px; } .ds-btn-secondary, .ds-btn-primary { height: 36px; padding: 0 16px; border: 1px solid #dadce0; border-radius: 4px; background: #fff; color: #1a73e8; font: 500 14px system-ui, sans-serif; } .ds-btn-primary { background: #1a73e8; border-color: #1a73e8; color: #fff; }"
     },
     {
