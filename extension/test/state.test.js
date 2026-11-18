@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createState } from '../lib/state.js';
+import { createAnsweredStore, createState } from '../lib/state.js';
 
 function fakeArea() {
   const data = {};
@@ -30,4 +30,14 @@ test('the last refusal is kept per profile', async () => {
   assert.deepEqual(await state.refusals(), { a: { host: 'z.example.com', at: 7 }, b: { host: 'y.example.com', at: 6 } });
   await state.forgetRefusal('a');
   assert.deepEqual(Object.keys(await state.refusals()), ['b']);
+});
+
+test('answered records default to empty and round-trip', async () => {
+  const area = fakeArea();
+  const store = createAnsweredStore(area);
+  assert.deepEqual(await store.load(), {});
+  const records = { 7: { at: 1, hosts: { 'a.example.com': { profileId: 'a', state: 'answered' } } } };
+  await store.save(records);
+  assert.deepEqual(await store.load(), records);
+  assert.deepEqual(Object.keys(area.data), ['answered']);
 });

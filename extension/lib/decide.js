@@ -17,6 +17,12 @@ function fromUser(details, profiles) {
   return origin.protocol === 'https:' && findProfile(profiles, origin.hostname) !== null;
 }
 
+// This host's state in the request's record: 'pending', 'answered', or null when it has none.
+function seen(answered, requestId, host) {
+  const hosts = Object.hasOwn(answered, requestId) ? answered[requestId].hosts : {};
+  return Object.hasOwn(hosts, host) ? hosts[host].state : null;
+}
+
 export function decide(details, profiles, answered) {
   if (details.isProxy) return { action: 'pass', reason: 'proxy' };
   let url;
@@ -32,6 +38,8 @@ export function decide(details, profiles, answered) {
   if (!profile) return { action: 'pass', reason: 'no-profile' };
   if (!fromUser(details, profiles)) return { action: 'pass', reason: 'cross-site' };
   if (profile.paused) return { action: 'pass', reason: 'paused', profile, host };
-  if (answered.get(details.requestId)?.hosts.has(host)) return { action: 'cancel', profile, host };
+  const state = seen(answered, details.requestId, host);
+  if (state === 'pending') return { action: 'pass', reason: 'pending' };
+  if (state) return { action: 'cancel', profile, host };
   return { action: 'answer', profile, host };
 }

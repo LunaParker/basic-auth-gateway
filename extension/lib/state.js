@@ -21,3 +21,14 @@ export function createState(area) {
     },
   };
 }
+
+// The worker's answered-request records. Session storage keeps them across worker restarts, not browser restarts.
+export function createAnsweredStore(area) {
+  return {
+    async load() {
+      const { answered = {} } = await area.get('answered');
+      return answered;
+    },
+    save: (answered) => area.set({ answered }),
+  };
+}
