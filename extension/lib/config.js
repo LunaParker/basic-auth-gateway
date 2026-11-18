@@ -1,4 +1,4 @@
-// Preset import: strict validation, then a merge that keeps the hosts a user added.
+// Profiles from presets or the options page's dialog: one set of field rules, then merges that keep the hosts a user added.
 import { originPattern, parseRule, rulesOf } from './match.js';
 
 export const PRESET_FORMAT = 'basic-auth-gateway/preset@1';
@@ -43,34 +43,105 @@ export function validatePreset(data) {
     const where = `profiles[${index}]`;
     if (!isObject(profile)) throw new PresetError(`${where} is not an object`);
     rejectUnknownKeys(profile, ['id', 'label', 'username', 'hosts'], where);
-    const { id, label, username, hosts } = profile;
-    if (typeof id !== 'string' || !PROFILE_ID.test(id)) {
-      throw new PresetError(`${where}.id must be 1–64 characters of a-z, 0-9 and -`);
+    const { profile: checked, errors } = checkProfile(profile, (field) => `${where}.${field}`);
+    const first = FIELDS.find((field) => errors[field]);
+    if (first) throw new PresetError(errors[first]);
+    if (ids.has(checked.id)) throw new PresetError(`Profile id "${checked.id}" appears twice`);
+    ids.add(checked.id);
+    for (const rule of checked.hosts) {
+      const owner = owners.get(rule);
+      if (owner && owner !== checked.id) throw new PresetError(`"${rule}" is in both "${owner}" and "${checked.id}"`);
+      owners.set(rule, checked.id);
     }
-    if (ids.has(id)) throw new PresetError(`Profile id "${id}" appears twice`);
-    ids.add(id);
-    if (typeof label !== 'string' || !label.trim() || label.trim().length > 100) {
-      throw new PresetError(`${where}.label must be 1–100 characters`);
-    }
-    if (typeof username !== 'string' || !username || username.includes(':')) {
-      throw new PresetError(`${where}.username must be non-empty and contain no ":"`);
-    }
-    if (!Array.isArray(hosts) || hosts.length === 0) throw new PresetError(`${where}.hosts must list at least one host`);
-    const rules = [];
-    for (const raw of hosts) {
-      let parsed;
-      try {
-        parsed = parseRule(raw);
-      } catch (error) {
-        throw new PresetError(`${where}.hosts: ${error.message}`);
-      }
-      const owner = owners.get(parsed.rule);
-      if (owner && owner !== id) throw new PresetError(`"${parsed.rule}" is in both "${owner}" and "${id}"`);
-      owners.set(parsed.rule, id);
-      if (!rules.includes(parsed.rule)) rules.push(parsed.rule);
-    }
-    return { id, label: label.trim(), username, hosts: rules };
+    return checked;
   });
+}
+
+const FIELDS = ['id', 'label', 'username', 'hosts'];
+export const FIELD_NAMES = { id: 'ID', label: 'Name', username: 'Username', hosts: 'Hosts' };
+
+// Checks one profile's fields; each message starts with name(field), so presets and the dialog share the rules.
+export function checkProfile({ id, label, username, hosts }, name = (field) => FIELD_NAMES[field]) {
+  const errors = {};
+  if (typeof id !== 'string' || !PROFILE_ID.test(id)) errors.id = `${name('id')} must be 1–64 characters of a-z, 0-9 and -`;
+  if (typeof label !== 'string' || !label.trim() || label.trim().length > 100) {
+    errors.label = `${name('label')} must be 1–100 characters`;
+  }
+  if (typeof username !== 'string' || !username || username.includes(':')) {
+    errors.username = `${name('username')} must be non-empty and contain no ":"`;
+  }
+  const rules = [];
+  if (!Array.isArray(hosts) || hosts.length === 0) {
+    errors.hosts = `${name('hosts')} must list at least one host`;
+  } else {
+    for (const raw of hosts) {
+      try {
+        const { rule } = parseRule(raw);
+        if (!rules.includes(rule)) rules.push(rule);
+      } catch (error) {
+        errors.hosts = `${name('hosts')}: ${error.message}`;
+        break;
+      }
+    }
+  }
+  if (Object.keys(errors).length) return { profile: null, errors };
+  return { profile: { id, label: label.trim(), username, hosts: rules }, errors };
+}
+
+function hostsError(profiles) {
+  try {
+    assertRulesUnique(profiles);
+    return null;
+  } catch (error) {
+    return `${FIELD_NAMES.hosts}: ${error.message}`;
+  }
+}
+
+export function addProfile(stored, input) {
+  const { profile, errors } = checkProfile(input);
+  if (!profile) return { profiles: null, errors };
+  if (stored.some((existing) => existing.id === profile.id)) {
+    return { profiles: null, errors: { id: `A profile with the ID "${profile.id}" already exists` } };
+  }
+  const { hosts, ...rest } = profile;
+  const profiles = [...stored, { ...rest, presetHosts: [], extraHosts: hosts }];
+  const clash = hostsError(profiles);
+  return clash ? { profiles: null, errors: { hosts: clash } } : { profiles, errors: {} };
+}
+
+// The ID never changes on edit; kept hosts stay where they were, new ones count as added.
+export function editProfile(stored, id, input) {
+  const existing = stored.find((profile) => profile.id === id);
+  if (!existing) throw new Error(`No profile with the ID "${id}"`);
+  const { profile, errors } = checkProfile({ ...input, id });
+  if (!profile) return { profiles: null, errors };
+  const presetHosts = existing.presetHosts.filter((rule) => profile.hosts.includes(rule));
+  const extraHosts = profile.hosts.filter((rule) => !presetHosts.includes(rule));
+  const edited = { id, label: profile.label, username: profile.username, presetHosts, extraHosts };
+  const profiles = stored.map((other) => (other.id === id ? edited : other));
+  const clash = hostsError(profiles);
+  return clash ? { profiles: null, errors: { hosts: clash } } : { profiles, errors: {} };
+}
+
+export function exportPreset(profiles) {
+  return {
+    format: PRESET_FORMAT,
+    profiles: profiles.map((profile) => ({ id: profile.id, label: profile.label, username: profile.username, hosts: rulesOf(profile) })),
+  };
+}
+
+export function slugify(text) {
+  const slug = String(text)
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug.slice(0, 64).replace(/-+$/, '');
+}
+
+export function splitHosts(text) {
+  return String(text).split(/[\s,]+/).filter(Boolean);
 }
 
 export function assertRulesUnique(profiles) {

@@ -5,11 +5,17 @@ import {
   PRESET_FORMAT,
   PresetError,
   addExtraHost,
+  addProfile,
+  checkProfile,
+  editProfile,
+  exportPreset,
   mergePreset,
   originsFor,
   originsToRelease,
   removeExtraHost,
   removeProfile,
+  slugify,
+  splitHosts,
   validatePreset,
 } from '../lib/config.js';
 
@@ -110,4 +116,84 @@ test('origins to request and to release', () => {
   assert.deepEqual(originsFor([a, b]), ['https://*.example.com/*', 'https://site.client.example/*', 'https://staging.example.org/*']);
   assert.deepEqual(originsToRelease([a, b], removeProfile([a, b], 'b')), ['https://staging.example.org/*']);
   assert.deepEqual(originsToRelease([a, b], [a, b]), []);
+});
+
+const work = { id: 'work', label: 'Work', username: 'me', hosts: ['*.work.example'] };
+
+test('a name becomes a profile ID', () => {
+  assert.equal(slugify('Work DEV sites'), 'work-dev-sites');
+  assert.equal(slugify('  Café: Staging!! '), 'cafe-staging');
+  assert.equal(slugify('***'), '');
+  assert.equal(slugify('x'.repeat(70)), 'x'.repeat(64));
+  assert.equal(slugify(`${'a'.repeat(63)} b`), 'a'.repeat(63));
+});
+
+test('a host list splits on lines, commas and spaces', () => {
+  assert.deepEqual(splitHosts(' a.example.com\n\n*.b.example.com, c.example.com  d.example.com '), [
+    'a.example.com',
+    '*.b.example.com',
+    'c.example.com',
+    'd.example.com',
+  ]);
+  assert.deepEqual(splitHosts(''), []);
+});
+
+test('the form checks every field and names it', () => {
+  const { profile, errors } = checkProfile({ id: 'work', label: ' Work ', username: 'me', hosts: ['A.example.com', 'a.example.com'] });
+  assert.deepEqual(errors, {});
+  assert.deepEqual(profile, { id: 'work', label: 'Work', username: 'me', hosts: ['a.example.com'] });
+  const bad = checkProfile({ id: 'Work', label: ' ', username: 'a:b', hosts: [] });
+  assert.equal(bad.profile, null);
+  assert.deepEqual(Object.keys(bad.errors).sort(), ['hosts', 'id', 'label', 'username']);
+  assert.match(bad.errors.id, /^ID must be 1–64 characters/);
+  assert.match(bad.errors.label, /^Name must be 1–100 characters/);
+  assert.match(bad.errors.hosts, /^Hosts must list at least one host/);
+  assert.match(checkProfile({ ...work, hosts: ['*.ca'] }).errors.hosts, /^Hosts: "\*\.ca" is too broad/);
+});
+
+test('adding a profile puts its hosts with the ones you added', () => {
+  const before = [stored('a', ['x.example.com'])];
+  const { profiles, errors } = addProfile(before, work);
+  assert.deepEqual(errors, {});
+  assert.deepEqual(profiles, [
+    before[0],
+    { id: 'work', label: 'Work', username: 'me', presetHosts: [], extraHosts: ['*.work.example'] },
+  ]);
+  assert.equal(before.length, 1, 'the stored list is not mutated');
+  assert.match(addProfile(before, { ...work, id: 'a' }).errors.id, /already exists/);
+  assert.match(addProfile(before, { ...work, hosts: ['X.example.com'] }).errors.hosts, /^Hosts: "x\.example\.com" is in both "a" and "work"/);
+  assert.equal(addProfile(before, { ...work, username: '' }).profiles, null);
+});
+
+test('editing a profile keeps preset hosts apart from the ones you added', () => {
+  const before = [stored('team', ['*.dev.example.com', 'staging.example.org'], ['one.example.net']), stored('b', ['b.example.com'])];
+  const { profiles, errors } = editProfile(before, 'team', {
+    id: 'ignored',
+    label: 'Team',
+    username: 'new',
+    hosts: ['two.example.net', 'staging.example.org', 'one.example.net'],
+  });
+  assert.deepEqual(errors, {});
+  assert.deepEqual(profiles[0], {
+    id: 'team',
+    label: 'Team',
+    username: 'new',
+    presetHosts: ['staging.example.org'],
+    extraHosts: ['two.example.net', 'one.example.net'],
+  });
+  assert.deepEqual(profiles[1], before[1]);
+  assert.deepEqual(before[0].presetHosts, ['*.dev.example.com', 'staging.example.org'], 'the stored list is not mutated');
+  assert.match(editProfile(before, 'team', { ...work, hosts: ['b.example.com'] }).errors.hosts, /is in both/);
+  assert.throws(() => editProfile(before, 'missing', work));
+});
+
+test('an export is a valid preset that imports back to the same profiles', () => {
+  const profiles = [stored('a', ['*.example.com'], ['site.client.example']), stored('b', ['staging.example.org'])];
+  const file = JSON.parse(JSON.stringify(exportPreset(profiles)));
+  assert.equal(file.format, PRESET_FORMAT);
+  assert.deepEqual(validatePreset(file), [
+    { id: 'a', label: 'a', username: 'u', hosts: ['*.example.com', 'site.client.example'] },
+    { id: 'b', label: 'b', username: 'u', hosts: ['staging.example.org'] },
+  ]);
+  assert.doesNotMatch(JSON.stringify(file), /password/i);
 });
