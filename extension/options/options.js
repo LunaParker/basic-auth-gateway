@@ -329,7 +329,7 @@ const cancel = $('#dialog-cancel');
 let editing = null;
 let idFollowsName = true;
 let opener = null;
-let saving = false;
+let pending = null; // the save in flight; only it may unlock the dialog
 
 function showFieldError(field, text = '') {
   $(`#pf-${field}-error`).textContent = text;
@@ -339,26 +339,26 @@ function showFieldError(field, text = '') {
 
 function showErrors(errors = {}) {
   for (const field of Object.keys(fields)) showFieldError(field, errors[field]);
-  if (!saving) form.querySelector('[aria-invalid="true"]')?.focus();
+  if (!pending) form.querySelector('[aria-invalid="true"]')?.focus();
 }
 
 // While a save is pending the dialog can't be edited or dismissed, so a late grant never saves a cancelled form.
-function lock(on, label) {
-  saving = on;
+function lock(on) {
   $('.dialog-body', form).inert = on;
   cancel.disabled = on;
   submit.disabled = on;
-  submit.textContent = label;
+  submit.textContent = on ? 'Saving…' : editing ? 'Save changes' : 'Add profile';
 }
 
 function openDialog(profile, from) {
   editing = profile?.id ?? null;
   opener = from;
+  pending = null;
   form.reset();
+  lock(false);
   showErrors();
   say($('#dialog-message'), '');
   $('#dialog-title').textContent = profile ? 'Edit profile' : 'Add profile';
-  submit.textContent = profile ? 'Save changes' : 'Add profile';
   fields.id.readOnly = Boolean(profile);
   $('#pf-id-help').textContent = profile
     ? "The ID can't change: the password is stored under it."
@@ -392,45 +392,82 @@ fields.id.addEventListener('input', () => {
 for (const [field, input] of Object.entries(fields)) input.addEventListener('input', () => showFieldError(field));
 cancel.addEventListener('click', () => dialog.close());
 dialog.addEventListener('cancel', (event) => {
-  if (saving) event.preventDefault();
+  if (pending) event.preventDefault();
 });
 dialog.addEventListener('close', () => {
   passwordField.value = '';
+  if (pending) pending.abandoned = true;
   if (opener?.isConnected) opener.focus();
   opener = null;
 });
 $('#add-profile').addEventListener('click', (event) => openDialog(null, event.currentTarget));
 
-async function saveDialog(attempt, id, password, isEdit) {
-  const message = $('#dialog-message');
-  const current = await state.profiles();
-  const result = attempt(current);
-  if (!result.profiles) return showErrors(result.errors);
-  await state.saveProfiles(result.profiles);
-  await releaseOrigins(current, result.profiles);
-  const { label } = result.profiles.find((profile) => profile.id === id);
-  const did = isEdit ? `Saved changes to ${label}` : `Added ${label}`;
+async function releaseUnneeded(origins, profiles) {
+  const needed = new Set(originsFor(profiles));
+  const unused = origins.filter((origin) => !needed.has(origin));
+  if (unused.length) await chrome.permissions.remove({ origins: unused });
+}
+
+// Resolves true once the profile is stored. Before that point any failure gives back the access it was granted;
+// after it, nothing may report the profile as unsaved.
+async function saveFromDialog(job) {
+  const abandoned = () => job.abandoned || pending !== job || !dialog.open;
+  const report = (text) => say(abandoned() ? $('#import-message') : $('#dialog-message'), text, 'problem');
+  let stored = currentProfiles;
+  let result;
+  try {
+    // First statement, so the request runs inside the submit's user gesture.
+    const granted = await chrome.permissions.request({ origins: job.origins });
+    if (!granted) {
+      report('Host access was not granted, so nothing was saved.');
+      return false;
+    }
+    stored = await state.profiles();
+    result = abandoned() ? null : job.attempt(stored);
+    if (!result?.profiles) {
+      await releaseUnneeded(job.origins, stored);
+      if (result) showErrors(result.errors);
+      else report('The dialog was closed before saving, so nothing was saved.');
+      return false;
+    }
+    await state.saveProfiles(result.profiles);
+  } catch (error) {
+    await releaseUnneeded(job.origins, stored).catch(() => {});
+    report(`Could not save the profile: ${error.message}`);
+    return false;
+  }
+  await releaseOrigins(stored, result.profiles).catch(() => {});
+  const { label } = result.profiles.find((profile) => profile.id === job.id);
+  const did = job.isEdit ? `Saved changes to ${label}` : `Added ${label}`;
   let text = `${did}.`;
   let tone = 'ok';
-  if (password) {
+  if (job.password) {
     try {
-      await host.setPassword(id, password);
-      await state.forgetRefusal(id);
+      await host.setPassword(job.id, job.password);
+      await state.forgetRefusal(job.id).catch(() => {});
       text = `${did}. Password saved.`;
     } catch (error) {
       text = `${did}, but the password was not saved. ${problem(error)}`;
       tone = 'problem';
     }
   }
-  say(message, '');
-  flash = { profileId: id, text, tone, focus: '.edit-profile', inFooter: true };
-  dialog.close();
-  await render();
+  flash = { profileId: job.id, text, tone, focus: '.edit-profile', inFooter: true };
+  if (pending === job) {
+    pending = null;
+    if (dialog.open) dialog.close();
+    lock(false);
+  }
+  try {
+    await render();
+  } catch {
+    say($('#import-message'), `${text} The page could not refresh; reload it.`, tone);
+  }
+  return true;
 }
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
-  if (saving) return;
+  if (pending) return;
   const input = {
     id: fields.id.value.trim(),
     label: fields.label.value,
@@ -439,25 +476,32 @@ form.addEventListener('submit', (event) => {
   };
   const editingId = editing;
   const attempt = (profiles) => (editingId ? editProfile(profiles, editingId, input) : addProfile(profiles, input));
-  const checked = attempt(currentProfiles);
+  let checked;
+  try {
+    checked = attempt(currentProfiles);
+  } catch (error) {
+    return say($('#dialog-message'), `${error.message}. Close the dialog and try again.`, 'problem');
+  }
   if (!checked.profiles) return showErrors(checked.errors);
   showErrors();
+  say($('#dialog-message'), '');
   const id = editingId ?? input.id;
-  const password = passwordField.value;
-  const label = submit.textContent;
-  lock(true, 'Saving…');
-  // permissions.request needs the submit's user gesture, so it runs before any await.
-  chrome.permissions
-    .request({ origins: originsFor([checked.profiles.find((profile) => profile.id === id)]) })
-    .then((granted) => {
-      if (!granted) return say($('#dialog-message'), 'Host access was not granted, so nothing was saved.', 'problem');
-      return saveDialog(attempt, id, password, Boolean(editingId));
-    })
-    .catch((error) => say($('#dialog-message'), `Could not save the profile: ${error.message}`, 'problem'))
-    .finally(() => {
-      lock(false, label);
-      if (dialog.open) (form.querySelector('[aria-invalid="true"]') ?? submit).focus();
-    });
+  const job = {
+    id,
+    attempt,
+    isEdit: Boolean(editingId),
+    password: passwordField.value,
+    origins: originsFor([checked.profiles.find((profile) => profile.id === id)]),
+    abandoned: false,
+  };
+  pending = job;
+  lock(true);
+  saveFromDialog(job).then((saved) => {
+    if (saved || pending !== job) return;
+    pending = null;
+    lock(false);
+    if (dialog.open) (form.querySelector('[aria-invalid="true"]') ?? submit).focus();
+  });
 });
 
 render().catch((error) => say($('#host-status'), problem(error), 'problem'));
