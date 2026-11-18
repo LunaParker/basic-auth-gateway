@@ -18,6 +18,7 @@ colors:
   connected-green-tint: "#e6f4ea"
   caution-amber: "#b06000"
   caution-amber-tint: "#fef7e0"
+  scrim: "rgba(32, 33, 36, 0.6)"
   page-dark: "#202124"
   card-dark: "#292a2d"
   card-head-dark: "#2f3033"
@@ -30,6 +31,7 @@ colors:
   connected-green-tint-dark: "#233b2c"
   caution-amber-dark: "#fdd663"
   caution-amber-tint-dark: "#3c3420"
+  scrim-dark: "rgba(0, 0, 0, 0.6)"
 typography:
   title:
     fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
@@ -84,6 +86,18 @@ components:
     height: "36px"
   button-secondary-hover:
     backgroundColor: "{colors.card-head}"
+  button-disabled:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.mute}"
+    rounded: "{rounded.field}"
+    padding: "0 16px"
+    height: "36px"
+  button-primary-disabled:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.mute}"
+    rounded: "{rounded.field}"
+    padding: "0 16px"
+    height: "36px"
   button-danger:
     backgroundColor: "{colors.card}"
     textColor: "{colors.refusal-red}"
@@ -107,6 +121,29 @@ components:
     rounded: "{rounded.field}"
     padding: "0 12px"
     height: "36px"
+  input-readonly:
+    backgroundColor: "{colors.card-head}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.field}"
+    padding: "0 12px"
+    height: "36px"
+  input-invalid:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.field}"
+    padding: "0 12px"
+    height: "36px"
+  textarea:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.ink}"
+    typography: "{typography.code}"
+    rounded: "{rounded.field}"
+    padding: "7px 12px"
+  dialog:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.card}"
+    width: "min(32rem, 100vw - 32px)"
   badge-neutral:
     backgroundColor: "{colors.card}"
     textColor: "{colors.mute}"
@@ -161,7 +198,7 @@ components:
 
 **Creative North Star: "The Settings Page"**
 
-A category-standard settings page, built to the craft level of the browser's own settings. It states status plainly and refuses ornament and any metaphor a reader would have to learn. White page (graphite in dark), cards with a hairline border and soft radius, rows divided by hairlines, one blue for actions, focus and links, grey secondary text. Colour carries meaning only: red for refusals and destructive actions, green for a connected host, amber for a trust caution.
+A category-standard settings page, built to the craft level of the browser's own settings. It states status plainly and refuses ornament and any metaphor a reader would have to learn. White page (graphite in dark), cards with a hairline border and soft radius, rows divided by hairlines, one blue for actions, focus and links, grey secondary text. Colour carries meaning only: red for refusals, invalid fields and destructive actions, green for a connected host, amber for a trust caution.
 
 Density is moderate and the page is read in passes: the status banner first, then each profile card's password state and last refusal, then the forms. The page is visited rarely, so every state is labelled in words; colour never works alone.
 
@@ -182,14 +219,15 @@ A near-neutral grey and white palette with a single Google-settings blue and thr
 ### Neutral
 - **Page White** (#ffffff; dark #202124): page background.
 - **Card Surface** (#ffffff; dark #292a2d): cards, inputs, secondary buttons, neutral badges.
-- **Header Band Grey** (#f8f9fa; dark #2f3033): card header band, info banner, button hover.
+- **Header Band Grey** (#f8f9fa; dark #2f3033): card header band, info banner, button hover, read-only inputs.
 - **Ink** (#202124; dark #e8eaed): body text.
-- **Quiet Grey** (#5f6368; dark #9aa0a6): secondary text, labels, placeholders, descriptions.
-- **Hairline** (#dadce0; dark #3c4043): card borders, row dividers, chip and button borders.
+- **Quiet Grey** (#5f6368; dark #9aa0a6): secondary text, labels, placeholders, descriptions, help lines and disabled button labels.
+- **Hairline** (#dadce0; dark #3c4043): card and dialog borders, row dividers, chip and button borders, the profile footer rule, disabled button borders.
+- **Scrim** (rgba(32, 33, 36, 0.6); dark rgba(0, 0, 0, 0.6)): the backdrop behind the add and edit dialog, the only overlay; it stands in for a shadow.
 - **Field Stroke** (#80868b; dark #9aa0a6): input borders only, darker than the hairline so fields read as editable.
 
 ### Semantic
-- **Refusal Red** (#c5221f; dark #f28b82) on **Red Tint** (#fce8e6; dark #3c2a29): refusals, missing password, problem banner and messages, the remove action.
+- **Refusal Red** (#c5221f; dark #f28b82) on **Red Tint** (#fce8e6; dark #3c2a29): refusals, missing password, problem banner and messages, the remove action, invalid fields and their error lines.
 - **Connected Green** (#137333; dark #81c995) on **Green Tint** (#e6f4ea; dark #233b2c): a connected host and success messages.
 - **Caution Amber** (#b06000; dark #fdd663) on **Amber Tint** (#fef7e0; dark #3c3420): changed profiles in the import preview and their trust note.
 
@@ -207,10 +245,10 @@ A near-neutral grey and white palette with a single Google-settings blue and thr
 
 ### Hierarchy
 - **Title** (500, 20px, 1.45): page title in the 56px top bar.
-- **Headline** (500, 16px, 1.45): card headings.
+- **Headline** (500, 16px, 1.45): card headings and the dialog title.
 - **Body** (400, 14px, 1.45): default text, inputs, buttons (500).
-- **Label** (400, 12px): field labels, fact terms, list labels, badges (500), small links.
-- **Code** (400, 12.5px mono): profile ids, usernames, host rules, host chips.
+- **Label** (400, 12px): field labels, fact terms, list labels, help and error lines, badges (500).
+- **Code** (400, 12.5px mono): profile ids, usernames, host rules, host chips; the dialog's ID, username and hosts fields use 13px.
 
 ### Named Rules
 **The Mono-For-Machine-Text Rule.** Monospace marks values the reader might copy or compare (ids, usernames, host rules); never headings or prose.
@@ -219,33 +257,33 @@ A near-neutral grey and white palette with a single Google-settings blue and thr
 
 A single centred column, `max-width` 62.5rem, 16px side padding, 20px above and 48px below. A 56px top bar holds the title over a hairline. Cards stack with a 14px gap. Inside a card, the body pads 14px 16px 16px.
 
-The facts grid is four equal columns with the first fact (user) spanning two, 12px by 20px gaps; terms are small grey labels above values, so values align on a common baseline across cards. The forms grid is auto-fit columns with a minimum of 18rem (two across when there is room), 16px by 20px gaps, set off by a hairline above. Below 40rem the facts collapse to one column and the forms follow their auto-fit minimum. Lede text is capped at 40rem. Spacing runs on 4, 8, 12, 16, 20.
+The facts grid is four equal columns with the first fact (user) spanning two, 12px by 20px gaps; terms are small grey labels above values, so values align on a common baseline across cards. The forms grid is auto-fill columns with a minimum of 18rem (or half the width), 16px by 20px gaps, set off by a hairline above; auto-fill keeps the lone password form at half width. Below 40rem the facts collapse to one column. The profile footer sits under a hairline (16px above, 12px padding). The dialog is min(32rem, 100vw - 32px) wide, padded 20px, with 14px between field groups. Lede text is capped at 40rem. Spacing runs on 4, 8, 12, 16, 20.
 
 ## Elevation & Depth
 
-Flat. There are no shadows. Depth is tonal and linear: the header band is a slightly darker grey than the card body, and hairlines separate cards and rows. In dark mode the card surface is lighter than the page. State changes (hover, armed, focus) alter fill, border or outline, never lift.
+Flat. There are no shadows, the dialog included: it takes a hairline border over a scrim backdrop. Depth is tonal and linear: the header band is a slightly darker grey than the card body, and hairlines separate cards and rows. In dark mode the card surface is lighter than the page. State changes (hover, armed, focus) alter fill, border or outline, never lift.
 
 ### Named Rules
 **The Hairline-Not-Shadow Rule.** Separate surfaces with a 1px hairline and a tonal step. Do not add shadows.
 
 ## Shapes
 
-Soft but restrained. Cards and banners use 8px; the card header band follows with 8px top corners so it sits inside the border. Inputs, buttons, file picker button and the caution note use 4px. Badges are 12px and host chips 14px pills. The banner status marker is a 10px CSS circle. Borders are always 1px; the only dashed border is the empty host chip.
+Soft but restrained. Cards and banners use 8px; the card header band follows with 8px top corners so it sits inside the border. Inputs, textareas, buttons and the caution note use 4px; the dialog uses 8px like the cards. Badges are 12px and host chips 14px pills. The banner status marker is a 10px CSS circle. Borders are always 1px and solid.
 
 ## Components
 
 ### Buttons
 - **Shape:** 4px radius, 36px high, 16px side padding, 14px weight 500, no wrap.
-- **Primary:** Settings Blue fill, white label (graphite in dark); hover brightens by 8%. One per form: Save password, Import and allow these hosts.
-- **Secondary:** card surface, hairline border, blue label; hover fills with the header band grey (Add host, Cancel).
+- **Primary:** Settings Blue fill, white label (graphite in dark); hover brightens by 8%. One per form: Save password, Import and allow these hosts, and the dialog submit (Add profile, Save changes; "Saving…" while pending).
+- **Secondary:** card surface, hairline border, blue label; hover fills with the header band grey (Add profile, Import preset…, Export all, Edit, Export, Cancel).
+- **Disabled:** card surface, hairline border, grey label, not-allowed cursor, no hover change. A disabled primary goes grey too, so it never reads as available (Export all with no profiles, the dialog Cancel while saving).
 - **Danger (two-click remove):** card surface, red label. First click arms it: red tint fill, red border, label changes to "Click again to remove", and it disarms after 5 seconds. The second click removes.
 - **Focus:** 2px blue outline with a 2px offset on buttons and links.
-- **Link button:** text-only, 12px, blue underline with 2px offset.
 
 ### Cards / Containers
 - **Corner Style:** 8px; 1px hairline border; no shadow.
 - **Header band:** header grey, 12px 16px padding, hairline below, heading left and badges right, space between.
-- **Body:** 14px 16px 16px padding. Profile cards show a heading with the id in mono beneath, a facts grid, labelled host lists, the forms grid, then a footer row with Remove profile.
+- **Body:** 14px 16px 16px padding. Profile cards show a heading with the id in mono beneath, a facts grid, labelled read-only host lists, the forms grid, then a footer under a hairline holding Edit, Export and Remove profile with a status line for add, edit and export messages. The top card is headed "Profiles" and carries Add profile, Import preset… (opens a hidden file input) and Export all.
 
 ### Badges
 Pill, 12px weight 500, 2px 10px padding. **Neutral** (New, No change): card surface, hairline border, grey text. **Bad** (Refused, No password): red on red tint, no border. **Warn** (Changes): amber on amber tint. **Good**: green on green tint, defined in the stylesheet but not currently used by the page.
@@ -254,22 +292,28 @@ Pill, 12px weight 500, 2px 10px padding. **Neutral** (New, No change): card surf
 Full-width row, 8px radius, 10px 16px padding, with a 10px dot in the current text colour. Info (checking): grey on header grey. Ok (connected): green on green tint. Problem: red on red tint. It is a polite status region; text always names the state.
 
 ### Host chips
-Wrapping row, 6px gaps. Each chip is a 14px pill with a hairline border, 2px 10px padding, mono 12.5px host rule. The empty state is a dashed chip in the sans face and grey. Rule lists are titled with a 12px grey list label.
+Wrapping row, 6px gaps. Each chip is a 14px pill with a hairline border, 2px 10px padding, mono 12.5px host rule; chips are read-only (hosts change in the dialog). An empty group is hidden, and a profile with no preset hosts titles its list "Hosts". Lists are titled with a 12px grey list label.
 
 ### Inputs / Fields
 - **Style:** 36px high, 12px side padding, 1px field-stroke border, 4px radius, card surface, 14px.
 - **Label:** a 12px grey label above, 4px gap; the input and its submit button sit in one row (8px gap), input flexing.
 - **Focus:** border turns blue and a 2px blue outline is drawn inset (-1px offset).
-- **Placeholder:** grey at full opacity. File input uses the secondary button look for its picker button (32px).
+- **Placeholder:** grey at full opacity.
+- **Read-only:** header band grey fill with a hairline border (the profile ID when editing).
+- **Invalid:** red border, and a red focus outline in place of blue.
+- **Textarea:** same stroke, radius and focus as the input, 13px mono, 6.5rem minimum, resizes vertically only.
+
+### Add / edit dialog
+A native `<dialog>`, flat like the cards: 1px hairline border, 8px radius, no shadow, scrim backdrop, min(32rem, 100vw - 32px) wide. A 16px/500 title, then field groups (Name, ID, Username, Hosts, Password), each a 12px grey label, the control, a 12px red error line, then a 12px grey help line; empty lines take no space. A message line sits between the groups and the buttons, outside the part that goes inert, so a failed save is announced. Cancel (secondary) and the primary submit sit bottom right. While saving, the field groups go inert, the submit reads "Saving…", Cancel is disabled and Escape is held; afterwards focus returns to the first invalid field or the submit.
 
 ### Facts grid
-Definition list of small grey terms over values (User, Password, Last refusal), wrapping long values anywhere; the refusal fact is hidden when there is none and a red refusal alert (4px radius, red on tint) appears above the grid when one exists.
+Definition list of small grey terms over values (Username, Password, Last refusal), wrapping long values anywhere; the refusal fact is hidden when there is none and a red refusal alert (4px radius, red on tint) appears above the grid when one exists.
 
 ### Import preview rows
 A list under a top hairline, rows divided by hairlines, 10px vertical padding. Each row: a head (profile name weight 500, then a badge for New, No change or Changes), a grey detail line with inline mono code, and, for a changed profile, an amber caution note (6px 10px, 4px radius) stating the hosts that will receive the stored password, any username change, and the trust warning. Actions (primary Import, secondary Cancel) follow with a 12px gap.
 
 ### Messages
-Inline text under forms: green for success, red for problems, announced through status or alert regions; empty messages take no space.
+Inline text under forms and in the profile footer: green for success, red for problems, announced through status or alert regions; empty messages take no space.
 
 ## Do's and Don'ts
 
@@ -278,11 +322,13 @@ Inline text under forms: green for success, red for problems, announced through 
 - **Do** pair every tinted state with a text label and keep each semantic colour to its one meaning.
 - **Do** define every new colour as a light token with a dark counterpart and switch through `prefers-color-scheme`.
 - **Do** separate surfaces with hairlines and the header band grey; keep cards flat.
+- **Do** keep dialogs flat with a hairline and a scrim, and show a disabled control in grey with a not-allowed cursor.
 - **Do** keep controls 36px high with a 4px radius, and 8px radius on cards and banners.
 - **Do** show every trust-changing consequence in an amber caution before the user confirms, and make destructive actions two-step.
 - **Do** use the system UI font and reserve monospace for ids, usernames and host rules.
 
 ### Don't:
+- **Don't** let a disabled primary keep its blue fill.
 - **Don't** add shadows, gradients or decorative motion; the page animates nothing beyond control states.
 - **Don't** use red for anything but refusals and destruction, or green for anything but connection and success.
 - **Don't** load web fonts or remote assets; the extension content security policy forbids them.

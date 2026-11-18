@@ -1,27 +1,138 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-12T22:30:00Z",
+  "generatedAt": "2026-11-18T12:00:00Z",
   "title": "Design System: Basic Auth Gateway options page",
   "extensions": {
     "colorMeta": {
-      "action-blue": { "role": "primary", "displayName": "Settings Blue", "canonical": "#1a73e8", "tonalRamp": ["#0b2a5c", "#0f3f8c", "#1257bd", "#1a73e8", "#4b8df0", "#8ab4f8", "#c2d9fb", "#e8f0fe"] },
-      "page": { "role": "neutral", "displayName": "Page White", "canonical": "#ffffff", "tonalRamp": ["#202124", "#3c4043", "#5f6368", "#80868b", "#bdc1c6", "#dadce0", "#f1f3f4", "#ffffff"] },
-      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#202124", "tonalRamp": ["#202124", "#3c4043", "#5f6368", "#80868b", "#9aa0a6", "#bdc1c6", "#dadce0", "#f1f3f4"] },
-      "refusal-red": { "role": "semantic", "displayName": "Refusal Red", "canonical": "#c5221f", "tonalRamp": ["#5c0f0d", "#8a1715", "#c5221f", "#d93025", "#ea4335", "#f28b82", "#fad2cf", "#fce8e6"] },
-      "connected-green": { "role": "semantic", "displayName": "Connected Green", "canonical": "#137333", "tonalRamp": ["#0b3d1b", "#0d5426", "#137333", "#188038", "#34a853", "#81c995", "#ceead6", "#e6f4ea"] },
-      "caution-amber": { "role": "semantic", "displayName": "Caution Amber", "canonical": "#b06000", "tonalRamp": ["#4d2900", "#7a4300", "#b06000", "#e37400", "#f9ab00", "#fdd663", "#feefc3", "#fef7e0"] }
+      "action-blue": {
+        "role": "primary",
+        "displayName": "Settings Blue",
+        "canonical": "#1a73e8",
+        "tonalRamp": [
+          "#0b2a5c",
+          "#0f3f8c",
+          "#1257bd",
+          "#1a73e8",
+          "#4b8df0",
+          "#8ab4f8",
+          "#c2d9fb",
+          "#e8f0fe"
+        ]
+      },
+      "page": {
+        "role": "neutral",
+        "displayName": "Page White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#202124",
+          "#3c4043",
+          "#5f6368",
+          "#80868b",
+          "#bdc1c6",
+          "#dadce0",
+          "#f1f3f4",
+          "#ffffff"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#202124",
+        "tonalRamp": [
+          "#202124",
+          "#3c4043",
+          "#5f6368",
+          "#80868b",
+          "#9aa0a6",
+          "#bdc1c6",
+          "#dadce0",
+          "#f1f3f4"
+        ]
+      },
+      "refusal-red": {
+        "role": "semantic",
+        "displayName": "Refusal Red",
+        "canonical": "#c5221f",
+        "tonalRamp": [
+          "#5c0f0d",
+          "#8a1715",
+          "#c5221f",
+          "#d93025",
+          "#ea4335",
+          "#f28b82",
+          "#fad2cf",
+          "#fce8e6"
+        ]
+      },
+      "connected-green": {
+        "role": "semantic",
+        "displayName": "Connected Green",
+        "canonical": "#137333",
+        "tonalRamp": [
+          "#0b3d1b",
+          "#0d5426",
+          "#137333",
+          "#188038",
+          "#34a853",
+          "#81c995",
+          "#ceead6",
+          "#e6f4ea"
+        ]
+      },
+      "caution-amber": {
+        "role": "semantic",
+        "displayName": "Caution Amber",
+        "canonical": "#b06000",
+        "tonalRamp": [
+          "#4d2900",
+          "#7a4300",
+          "#b06000",
+          "#e37400",
+          "#f9ab00",
+          "#fdd663",
+          "#feefc3",
+          "#fef7e0"
+        ]
+      },
+      "scrim": {
+        "role": "neutral",
+        "displayName": "Scrim",
+        "canonical": "rgba(32, 33, 36, 0.6)",
+        "tonalRamp": [
+          "rgba(32, 33, 36, 0.6)",
+          "rgba(0, 0, 0, 0.6)"
+        ]
+      }
     },
     "typographyMeta": {
-      "title": { "displayName": "Title", "purpose": "Page title in the top bar." },
-      "headline": { "displayName": "Headline", "purpose": "Card headings." },
-      "body": { "displayName": "Body", "purpose": "Default text, inputs and buttons." },
-      "label": { "displayName": "Label", "purpose": "Field labels, fact terms, list labels, badges." },
-      "code": { "displayName": "Code", "purpose": "Ids, usernames and host rules in monospace." }
+      "title": {
+        "displayName": "Title",
+        "purpose": "Page title in the top bar."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Card headings and the dialog title."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text, inputs and buttons."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, fact terms, list labels, help and error lines, badges."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Ids, usernames and host rules in monospace (13px in dialog fields)."
+      }
     },
     "shadows": [],
     "motion": [],
     "breakpoints": [
-      { "name": "narrow", "value": "40rem" }
+      {
+        "name": "narrow",
+        "value": "40rem"
+      }
     ]
   },
   "components": [
@@ -38,8 +149,16 @@
       "kind": "button",
       "refersTo": "button-secondary",
       "description": "Quiet action on the card surface with a blue label.",
-      "html": "<button class=\"ds-btn-secondary\">Add host</button>",
+      "html": "<button class=\"ds-btn-secondary\">Add profile</button>",
       "css": ".ds-btn-secondary { height: 36px; padding: 0 16px; border: 1px solid #dadce0; border-radius: 4px; background: #fff; color: #1a73e8; font: 500 14px system-ui, sans-serif; cursor: pointer; } .ds-btn-secondary:hover { background: #f8f9fa; } .ds-btn-secondary:focus-visible { outline: 2px solid #1a73e8; outline-offset: 2px; }"
+    },
+    {
+      "name": "Disabled Buttons",
+      "kind": "button",
+      "refersTo": "button-disabled",
+      "description": "Card surface, hairline border, grey label, not-allowed cursor; a disabled primary goes grey too.",
+      "html": "<button class=\"ds-btn-secondary\" disabled>Export all</button> <button class=\"ds-btn-primary\" disabled>Saving…</button>",
+      "css": ".ds-btn-secondary, .ds-btn-primary { height: 36px; padding: 0 16px; border: 1px solid #dadce0; border-radius: 4px; background: #fff; color: #1a73e8; font: 500 14px system-ui, sans-serif; } .ds-btn-secondary:disabled, .ds-btn-primary:disabled { background: #fff; border-color: #dadce0; color: #5f6368; cursor: not-allowed; }"
     },
     {
       "name": "Danger Button (armed)",
@@ -53,9 +172,9 @@
       "name": "Profile Card",
       "kind": "card",
       "refersTo": "card",
-      "description": "Hairline card with a tinted header band, badges at the right and an aligned facts grid.",
-      "html": "<section class=\"ds-card\"><div class=\"ds-hd\"><div><h2>Team staging</h2><p class=\"ds-sub\"><code>team-staging</code></p></div><span class=\"ds-badge ds-bad\">No password</span></div><div class=\"ds-bd\"><dl class=\"ds-facts\"><div><dt>User</dt><dd><code>deploy</code></dd></div><div><dt>Password</dt><dd>Not set</dd></div><div><dt>Last refusal</dt><dd>None</dd></div></dl></div></section>",
-      "css": ".ds-card { border: 1px solid #dadce0; border-radius: 8px; background: #fff; color: #202124; font: 14px/1.45 system-ui, sans-serif; } .ds-hd { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid #dadce0; background: #f8f9fa; border-radius: 8px 8px 0 0; } .ds-hd h2 { margin: 0; font-size: 16px; font-weight: 500; } .ds-sub { margin: 2px 0 0; color: #5f6368; } .ds-sub code, .ds-facts code { font: 12.5px ui-monospace, Menlo, monospace; } .ds-bd { padding: 14px 16px 16px; } .ds-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 20px; margin: 0; } .ds-facts > div:first-child { grid-column: span 2; } .ds-facts dt { font-size: 12px; color: #5f6368; } .ds-facts dd { margin: 0; } .ds-badge { font-size: 12px; font-weight: 500; padding: 2px 10px; border-radius: 12px; } .ds-bad { background: #fce8e6; color: #c5221f; }"
+      "description": "Hairline card with a tinted header band, badges at the right, an aligned facts grid, read-only host chips and a hairline footer with Edit, Export and Remove profile.",
+      "html": "<section class=\"ds-card\"><div class=\"ds-hd\"><div><h2>Team staging</h2><p class=\"ds-sub\"><code>team-staging</code></p></div><span class=\"ds-badge ds-bad\">No password</span></div><div class=\"ds-bd\"><dl class=\"ds-facts\"><div><dt>Username</dt><dd><code>deploy</code></dd></div><div><dt>Password</dt><dd>Not set</dd></div><div><dt>Last refusal</dt><dd>None</dd></div></dl><div class=\"ds-foot\"><button class=\"ds-btn-secondary\">Edit</button> <button class=\"ds-btn-secondary\">Export</button> <button class=\"ds-btn-danger\">Remove profile</button></div></div></section>",
+      "css": ".ds-card { border: 1px solid #dadce0; border-radius: 8px; background: #fff; color: #202124; font: 14px/1.45 system-ui, sans-serif; } .ds-hd { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid #dadce0; background: #f8f9fa; border-radius: 8px 8px 0 0; } .ds-hd h2 { margin: 0; font-size: 16px; font-weight: 500; } .ds-sub { margin: 2px 0 0; color: #5f6368; } .ds-sub code, .ds-facts code { font: 12.5px ui-monospace, Menlo, monospace; } .ds-bd { padding: 14px 16px 16px; } .ds-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 20px; margin: 0; } .ds-facts > div:first-child { grid-column: span 2; } .ds-facts dt { font-size: 12px; color: #5f6368; } .ds-facts dd { margin: 0; } .ds-badge { font-size: 12px; font-weight: 500; padding: 2px 10px; border-radius: 12px; } .ds-bad { background: #fce8e6; color: #c5221f; } .ds-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid #dadce0; }"
     },
     {
       "name": "Badges",
@@ -77,7 +196,7 @@
       "name": "Host Chip",
       "kind": "chip",
       "refersTo": "host-chip",
-      "description": "Monospace pill for a host rule.",
+      "description": "Read-only monospace pill for a host rule.",
       "html": "<span class=\"ds-chip\">*.example.com</span>",
       "css": ".ds-chip { display: inline-flex; align-items: center; padding: 2px 10px; border: 1px solid #dadce0; border-radius: 14px; background: #fff; color: #202124; font: 12.5px ui-monospace, Menlo, monospace; }"
     },
@@ -90,6 +209,14 @@
       "css": ".ds-input { height: 36px; padding: 0 12px; border: 1px solid #80868b; border-radius: 4px; background: #fff; color: #202124; font: 14px system-ui, sans-serif; } .ds-input::placeholder { color: #5f6368; opacity: 1; } .ds-input:focus-visible { outline: 2px solid #1a73e8; outline-offset: -1px; border-color: #1a73e8; }"
     },
     {
+      "name": "Add / Edit Dialog",
+      "kind": "custom",
+      "refersTo": "dialog",
+      "description": "Flat native dialog: hairline border, 8px radius, no shadow, scrim backdrop. Field groups stack label, control, error line, help line; Cancel and primary sit bottom right.",
+      "html": "<dialog open class=\"ds-dialog\"><h2>Add profile</h2><div class=\"ds-group\"><label for=\"d-u\">Username</label><input id=\"d-u\" class=\"ds-input ds-mono\" aria-invalid=\"true\"><p class=\"ds-error\">Enter a username.</p></div><div class=\"ds-group\"><label for=\"d-h\">Hosts</label><textarea id=\"d-h\" class=\"ds-mono\" rows=\"3\"></textarea><p class=\"ds-help\">One per line.</p></div><div class=\"ds-dfoot\"><button class=\"ds-btn-secondary\">Cancel</button> <button class=\"ds-btn-primary\">Add profile</button></div></dialog>",
+      "css": ".ds-dialog { position: static; width: min(32rem, 100%); padding: 20px; border: 1px solid #dadce0; border-radius: 8px; background: #fff; color: #202124; font: 14px/1.45 system-ui, sans-serif; } .ds-dialog h2 { margin: 0 0 8px; font-size: 16px; font-weight: 500; } .ds-group { display: grid; gap: 4px; margin-bottom: 14px; } .ds-group label, .ds-help, .ds-error { font-size: 12px; margin: 0; } .ds-group label, .ds-help { color: #5f6368; } .ds-error { color: #c5221f; } .ds-group input, .ds-group textarea { width: 100%; padding: 0 12px; border: 1px solid #80868b; border-radius: 4px; background: #fff; color: #202124; } .ds-group input { height: 36px; } .ds-group textarea { padding: 7px 12px; resize: vertical; } .ds-mono { font: 13px/1.5 ui-monospace, Menlo, monospace; } [aria-invalid=\"true\"] { border-color: #c5221f !important; } .ds-dfoot { display: flex; justify-content: flex-end; gap: 8px; } .ds-btn-secondary, .ds-btn-primary { height: 36px; padding: 0 16px; border: 1px solid #dadce0; border-radius: 4px; background: #fff; color: #1a73e8; font: 500 14px system-ui, sans-serif; } .ds-btn-primary { background: #1a73e8; border-color: #1a73e8; color: #fff; }"
+    },
+    {
       "name": "Import Preview Row",
       "kind": "custom",
       "refersTo": "caution-note",
@@ -100,7 +227,7 @@
   ],
   "narrative": {
     "northStar": "The Settings Page",
-    "overview": "A category-standard settings page, built to the craft level of the browser's own settings. It states status plainly and refuses ornament and any metaphor a reader would have to learn. White page (graphite in dark), cards with a hairline border and soft radius, rows divided by hairlines, one blue for actions, focus and links, grey secondary text. Colour carries meaning only: red for refusals and destructive actions, green for a connected host, amber for a trust caution.",
+    "overview": "A category-standard settings page, built to the craft level of the browser's own settings. It states status plainly and refuses ornament and any metaphor a reader would have to learn. White page (graphite in dark), cards with a hairline border and soft radius, rows divided by hairlines, one blue for actions, focus and links, grey secondary text. Colour carries meaning only: red for refusals, invalid fields and destructive actions, green for a connected host, amber for a trust caution.",
     "keyCharacteristics": [
       "One blue (action, focus, links); semantic colours are state, never decoration.",
       "Cards with a tinted header band and hairline dividers; no shadows.",
@@ -109,21 +236,39 @@
       "No motion beyond control state changes."
     ],
     "rules": [
-      { "name": "The Meaning-Only Colour Rule", "body": "Red, green and amber appear only when they state something: refusal or destruction, connection or success, a trust change. A neutral state is grey, never tinted.", "section": "colors" },
-      { "name": "The Words-Beside-Colour Rule", "body": "Every tinted state also carries a text label. Colour is never the only signal.", "section": "colors" },
-      { "name": "The Mono-For-Machine-Text Rule", "body": "Monospace marks values the reader might copy or compare (ids, usernames, host rules); never headings or prose.", "section": "typography" },
-      { "name": "The Hairline-Not-Shadow Rule", "body": "Separate surfaces with a 1px hairline and a tonal step. Do not add shadows.", "section": "elevation" }
+      {
+        "name": "The Meaning-Only Colour Rule",
+        "body": "Red, green and amber appear only when they state something: refusal or destruction, connection or success, a trust change. A neutral state is grey, never tinted.",
+        "section": "colors"
+      },
+      {
+        "name": "The Words-Beside-Colour Rule",
+        "body": "Every tinted state also carries a text label. Colour is never the only signal.",
+        "section": "colors"
+      },
+      {
+        "name": "The Mono-For-Machine-Text Rule",
+        "body": "Monospace marks values the reader might copy or compare (ids, usernames, host rules); never headings or prose.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hairline-Not-Shadow Rule",
+        "body": "Separate surfaces with a 1px hairline and a tonal step. Do not add shadows.",
+        "section": "elevation"
+      }
     ],
     "dos": [
       "Do use Settings Blue only for primary actions, focus, links and secondary button labels.",
       "Do pair every tinted state with a text label and keep each semantic colour to its one meaning.",
       "Do define every new colour as a light token with a dark counterpart and switch through prefers-color-scheme.",
       "Do separate surfaces with hairlines and the header band grey; keep cards flat.",
+      "Do keep dialogs flat with a hairline and a scrim, and show a disabled control in grey with a not-allowed cursor.",
       "Do keep controls 36px high with a 4px radius, and 8px radius on cards and banners.",
       "Do show every trust-changing consequence in an amber caution before the user confirms, and make destructive actions two-step.",
       "Do use the system UI font and reserve monospace for ids, usernames and host rules."
     ],
     "donts": [
+      "Don't let a disabled primary keep its blue fill.",
       "Don't add shadows, gradients or decorative motion; the page animates nothing beyond control states.",
       "Don't use red for anything but refusals and destruction, or green for anything but connection and success.",
       "Don't load web fonts or remote assets; the extension content security policy forbids them.",

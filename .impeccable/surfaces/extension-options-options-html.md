@@ -13,9 +13,9 @@ THESIS: The category standard, executed at the craft level of Chrome's own setti
 
 OWN-WORLD: White page (dark: neutral graphite), cards with a hairline border and soft radius, rows divided by hairlines, Google-settings blue for the primary action, focus and links; grey secondary text; red only for refusals and destructive actions, green only for a connected host. System UI font throughout, monospace only for host rules and ids.
 
-STORY: She sees the host status banner, scans each profile card's password state and last refusal, sets a new password or adds a host, and imports a preset after reviewing exactly what will change.
+STORY: She sees the host status banner, scans each profile card's password state and last refusal, sets a new password, edits a profile's hosts in the dialog, and imports a preset after reviewing exactly what will change.
 
-FIRST VIEWPORT: Title and status banner at the top; an "Import a preset" card; then one card per profile with a header row (label, id, user), a status row (password, last refusal), the password form, hosts lists and the add-host form, with Remove profile as a quiet destructive button.
+FIRST VIEWPORT: Title and status banner at the top; a "Profiles" card with Add profile, Import preset… and Export all; then one card per profile with a header row (label, id), a facts row (username, password, last refusal), read-only host lists, the password form, and a footer of Edit, Export and Remove profile (a quiet destructive button). Adding and editing happen in one flat modal dialog.
 
 FORM: Category standard (canon), chosen by the owner; benchmark Chrome's own settings. seed:8cc6237ed6917a5e
 

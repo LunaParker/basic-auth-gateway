@@ -8,7 +8,7 @@ web
 
 ## Users
 
-People on a small team who share one HTTP Basic Auth login for their DEV and staging sites, on macOS or Windows, in Brave, Chrome or Edge. Each person sets it up once (installs the native host, loads the extension, imports the team's preset, enters the shared password) and returns only when the shared password rotates or a host needs adding.
+People on a small team who share one HTTP Basic Auth login for their DEV and staging sites, on macOS or Windows, in Brave, Chrome or Edge. Each person sets it up once (installs the native host, loads the extension, imports the team's preset or adds a profile by hand, enters the shared password) and returns only when the shared password rotates or a host needs adding.
 
 ## Product Purpose
 
@@ -24,7 +24,7 @@ The options page is opened rarely, usually after the toolbar badge shows a probl
 
 ## Capabilities and Constraints
 
-- Profiles come from preset files: a username plus host rules (`*.example.com` or exact hosts); presets never carry passwords.
+- Profiles come from preset files or the options page's Add profile dialog: a username plus host rules (`*.example.com` or exact hosts). Both follow the same rules; presets and exports never carry passwords.
 - Passwords are write-only from the page: it shows whether one is set, never the value.
 - Host access is requested per host through the browser's permission prompt.
 - Extension pages allow no remote scripts or fonts (MV3 content security policy); the page uses the system font stack.
