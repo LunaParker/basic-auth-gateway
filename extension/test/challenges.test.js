@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ANSWERED_TTL_MS, createChallenges } from '../lib/challenges.js';
 
 const team = { id: 'team-dev', label: 'Team', username: 'reviewer', presetHosts: ['*.dev.example.com'], extraHosts: [] };
-const details = (requestId, url = 'https://www.dev.example.com/') => ({ requestId, url, isProxy: false });
+const details = (requestId, url = 'https://www.dev.example.com/') => ({ requestId, url, isProxy: false, scheme: 'basic' });
 
 function setup(result = { ok: true, password: 'pw' }) {
   let clock = 1_000;
