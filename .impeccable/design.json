@@ -4,19 +4,19 @@
   "title": "Design System: Basic Auth Gateway options page",
   "extensions": {
     "colorMeta": {
-      "action-blue": {
+      "action-violet": {
         "role": "primary",
-        "displayName": "Settings Blue",
-        "canonical": "#1a73e8",
+        "displayName": "Gateway Violet",
+        "canonical": "#6b4fbb",
         "tonalRamp": [
-          "#0b2a5c",
-          "#0f3f8c",
-          "#1257bd",
-          "#1a73e8",
-          "#4b8df0",
-          "#8ab4f8",
-          "#c2d9fb",
-          "#e8f0fe"
+          "#23184a",
+          "#33236b",
+          "#4a3591",
+          "#6b4fbb",
+          "#8a72d4",
+          "#b8a4f4",
+          "#d9cefa",
+          "#f1edfd"
         ]
       },
       "page": {
@@ -140,17 +140,17 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The single blue action in a form.",
+      "description": "The single violet action in a form.",
       "html": "<button class=\"ds-btn ds-btn-primary\">Save password</button>",
-      "css": ".ds-btn { height: 36px; padding: 0 16px; border: 1px solid #dadce0; border-radius: 4px; background: #fff; color: #1a73e8; font: 500 14px system-ui, sans-serif; cursor: pointer; } .ds-btn:hover { background: #f8f9fa; } .ds-btn-primary { background: #1a73e8; border-color: #1a73e8; color: #fff; } .ds-btn-primary:hover { background: #1a73e8; filter: brightness(1.08); } .ds-btn:focus-visible { outline: 2px solid #1a73e8; outline-offset: 2px; }"
+      "css": ".ds-btn { height: 36px; padding: 0 16px; border: 1px solid #dadce0; border-radius: 4px; background: #fff; color: #6b4fbb; font: 500 14px system-ui, sans-serif; cursor: pointer; } .ds-btn:hover { background: #f8f9fa; } .ds-btn-primary { background: #6b4fbb; border-color: #6b4fbb; color: #fff; } .ds-btn-primary:hover { background: #6b4fbb; filter: brightness(1.08); } .ds-btn:focus-visible { outline: 2px solid #6b4fbb; outline-offset: 2px; }"
     },
     {
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "Quiet action on the card surface with a blue label.",
+      "description": "Quiet action on the card surface with a violet label.",
       "html": "<button class=\"ds-btn-secondary\">Add profile</button>",
-      "css": ".ds-btn-secondary { height: 36px; padding: 0 16px; border: 1px solid #dadce0; border-radius: 4px; background: #fff; color: #1a73e8; font: 500 14px system-ui, sans-serif; cursor: pointer; } .ds-btn-secondary:hover { background: #f8f9fa; } .ds-btn-secondary:focus-visible { outline: 2px solid #1a73e8; outline-offset: 2px; }"
+      "css": ".ds-btn-secondary { height: 36px; padding: 0 16px; border: 1px solid #dadce0; border-radius: 4px; background: #fff; color: #6b4fbb; font: 500 14px system-ui, sans-serif; cursor: pointer; } .ds-btn-secondary:hover { background: #f8f9fa; } .ds-btn-secondary:focus-visible { outline: 2px solid #6b4fbb; outline-offset: 2px; }"
     },
     {
       "name": "Disabled Buttons",
@@ -158,7 +158,7 @@
       "refersTo": "button-disabled",
       "description": "Card surface, hairline border, grey label, not-allowed cursor; a disabled primary goes grey too.",
       "html": "<button class=\"ds-btn-secondary\" disabled>Export all</button> <button class=\"ds-btn-primary\" disabled>Saving…</button>",
-      "css": ".ds-btn-secondary, .ds-btn-primary { height: 36px; padding: 0 16px; border: 1px solid #dadce0; border-radius: 4px; background: #fff; color: #1a73e8; font: 500 14px system-ui, sans-serif; } .ds-btn-secondary:disabled, .ds-btn-primary:disabled { background: #fff; border-color: #dadce0; color: #5f6368; cursor: not-allowed; }"
+      "css": ".ds-btn-secondary, .ds-btn-primary { height: 36px; padding: 0 16px; border: 1px solid #dadce0; border-radius: 4px; background: #fff; color: #6b4fbb; font: 500 14px system-ui, sans-serif; } .ds-btn-secondary:disabled, .ds-btn-primary:disabled { background: #fff; border-color: #dadce0; color: #5f6368; cursor: not-allowed; }"
     },
     {
       "name": "Danger Button (armed)",
@@ -166,7 +166,7 @@
       "refersTo": "button-danger-armed",
       "description": "Remove profile after the first click: red tint, label asks for a second click.",
       "html": "<button class=\"ds-btn-danger\" data-armed=\"true\">Click again to remove</button>",
-      "css": ".ds-btn-danger { height: 36px; padding: 0 16px; border: 1px solid #dadce0; border-radius: 4px; background: #fff; color: #c5221f; font: 500 14px system-ui, sans-serif; cursor: pointer; } .ds-btn-danger[data-armed=\"true\"] { background: #fce8e6; border-color: #c5221f; } .ds-btn-danger:focus-visible { outline: 2px solid #1a73e8; outline-offset: 2px; }"
+      "css": ".ds-btn-danger { height: 36px; padding: 0 16px; border: 1px solid #dadce0; border-radius: 4px; background: #fff; color: #c5221f; font: 500 14px system-ui, sans-serif; cursor: pointer; } .ds-btn-danger[data-armed=\"true\"] { background: #fce8e6; border-color: #c5221f; } .ds-btn-danger:focus-visible { outline: 2px solid #6b4fbb; outline-offset: 2px; }"
     },
     {
       "name": "Profile Card",
@@ -204,9 +204,9 @@
       "name": "Text Field",
       "kind": "input",
       "refersTo": "input",
-      "description": "36px field with a darker stroke and a blue focus ring.",
+      "description": "36px field with a darker stroke and a violet focus ring.",
       "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"e.g. app.example.net\">",
-      "css": ".ds-input { height: 36px; padding: 0 12px; border: 1px solid #80868b; border-radius: 4px; background: #fff; color: #202124; font: 14px system-ui, sans-serif; } .ds-input::placeholder { color: #5f6368; opacity: 1; } .ds-input:focus-visible { outline: 2px solid #1a73e8; outline-offset: -1px; border-color: #1a73e8; }"
+      "css": ".ds-input { height: 36px; padding: 0 12px; border: 1px solid #80868b; border-radius: 4px; background: #fff; color: #202124; font: 14px system-ui, sans-serif; } .ds-input::placeholder { color: #5f6368; opacity: 1; } .ds-input:focus-visible { outline: 2px solid #6b4fbb; outline-offset: -1px; border-color: #6b4fbb; }"
     },
     {
       "name": "Add / Edit Dialog",
@@ -214,7 +214,7 @@
       "refersTo": "dialog",
       "description": "Flat native dialog: hairline border, 8px radius, no shadow, scrim backdrop. Field groups stack label, control, error line, help line. A message line sits between the groups and the buttons, outside the part that goes inert, so a failed save is announced. Cancel and primary sit bottom right; while saving the groups go inert, the primary reads \"Saving…\", Cancel is disabled and Escape is held, and afterwards focus returns to the first invalid field or the primary.",
       "html": "<dialog open class=\"ds-dialog\"><h2>Add profile</h2><div class=\"ds-group\"><label for=\"d-u\">Username</label><input id=\"d-u\" class=\"ds-input ds-mono\" aria-invalid=\"true\"><p class=\"ds-error\">Must be non-empty and contain no \":\"</p></div><div class=\"ds-group\"><label for=\"d-h\">Hosts</label><textarea id=\"d-h\" class=\"ds-mono\" rows=\"3\"></textarea><p class=\"ds-help\">One per line.</p></div><div class=\"ds-dfoot\"><button class=\"ds-btn-secondary\">Cancel</button> <button class=\"ds-btn-primary\">Add profile</button></div></dialog>",
-      "css": ".ds-dialog { position: static; width: min(32rem, 100%); padding: 20px; border: 1px solid #dadce0; border-radius: 8px; background: #fff; color: #202124; font: 14px/1.45 system-ui, sans-serif; } .ds-dialog h2 { margin: 0 0 8px; font-size: 16px; font-weight: 500; } .ds-group { display: grid; gap: 4px; margin-bottom: 14px; } .ds-group label, .ds-help, .ds-error { font-size: 12px; margin: 0; } .ds-group label, .ds-help { color: #5f6368; } .ds-error { color: #c5221f; } .ds-group input, .ds-group textarea { width: 100%; padding: 0 12px; border: 1px solid #80868b; border-radius: 4px; background: #fff; color: #202124; } .ds-group input { height: 36px; } .ds-group textarea { padding: 7px 12px; resize: vertical; } .ds-mono { font: 13px/1.5 ui-monospace, Menlo, monospace; } [aria-invalid=\"true\"] { border-color: #c5221f !important; } .ds-dfoot { display: flex; justify-content: flex-end; gap: 8px; } .ds-btn-secondary, .ds-btn-primary { height: 36px; padding: 0 16px; border: 1px solid #dadce0; border-radius: 4px; background: #fff; color: #1a73e8; font: 500 14px system-ui, sans-serif; } .ds-btn-primary { background: #1a73e8; border-color: #1a73e8; color: #fff; }"
+      "css": ".ds-dialog { position: static; width: min(32rem, 100%); padding: 20px; border: 1px solid #dadce0; border-radius: 8px; background: #fff; color: #202124; font: 14px/1.45 system-ui, sans-serif; } .ds-dialog h2 { margin: 0 0 8px; font-size: 16px; font-weight: 500; } .ds-group { display: grid; gap: 4px; margin-bottom: 14px; } .ds-group label, .ds-help, .ds-error { font-size: 12px; margin: 0; } .ds-group label, .ds-help { color: #5f6368; } .ds-error { color: #c5221f; } .ds-group input, .ds-group textarea { width: 100%; padding: 0 12px; border: 1px solid #80868b; border-radius: 4px; background: #fff; color: #202124; } .ds-group input { height: 36px; } .ds-group textarea { padding: 7px 12px; resize: vertical; } .ds-mono { font: 13px/1.5 ui-monospace, Menlo, monospace; } [aria-invalid=\"true\"] { border-color: #c5221f !important; } .ds-dfoot { display: flex; justify-content: flex-end; gap: 8px; } .ds-btn-secondary, .ds-btn-primary { height: 36px; padding: 0 16px; border: 1px solid #dadce0; border-radius: 4px; background: #fff; color: #6b4fbb; font: 500 14px system-ui, sans-serif; } .ds-btn-primary { background: #6b4fbb; border-color: #6b4fbb; color: #fff; }"
     },
     {
       "name": "Import Preview Row",
@@ -223,13 +223,21 @@
       "description": "A changed profile with its amber caution before host access is requested.",
       "html": "<div class=\"ds-row\"><div class=\"ds-head\"><span class=\"ds-what\">Team staging</span><span class=\"ds-warnb\">Changes</span></div><p class=\"ds-detail\">Adds <code>*.example.com</code></p><p class=\"ds-caution\">Its stored password will also be sent to <code>*.example.com</code>. Import only if you trust where this preset came from.</p></div>",
       "css": ".ds-row { padding: 10px 0; border-bottom: 1px solid #dadce0; color: #202124; font: 14px/1.45 system-ui, sans-serif; } .ds-head { display: flex; align-items: center; gap: 8px; } .ds-what { font-weight: 500; } .ds-warnb { font: 500 12px system-ui, sans-serif; padding: 2px 10px; border-radius: 12px; background: #fef7e0; color: #b06000; } .ds-detail { margin: 4px 0 0; color: #5f6368; } .ds-row code { font: 12.5px ui-monospace, Menlo, monospace; } .ds-caution { margin: 6px 0 0; padding: 6px 10px; border-radius: 4px; background: #fef7e0; color: #b06000; }"
+    },
+    {
+      "name": "Toolbar Icon",
+      "kind": "custom",
+      "refersTo": "toolbar-icon",
+      "description": "White password field with three dots on a Gateway Violet tile; 16px has its own pixel-snapped drawing.",
+      "html": "<svg class=\"ds-icon\" viewBox=\"0 0 32 32\" width=\"48\" height=\"48\" role=\"img\" aria-label=\"Basic Auth Gateway icon\"><rect width=\"32\" height=\"32\" rx=\"7\" fill=\"#6b4fbb\"/><rect x=\"4\" y=\"10\" width=\"24\" height=\"12\" rx=\"3.5\" fill=\"#fff\"/><circle cx=\"10\" cy=\"16\" r=\"2.4\" fill=\"#6b4fbb\"/><circle cx=\"16\" cy=\"16\" r=\"2.4\" fill=\"#6b4fbb\"/><circle cx=\"22\" cy=\"16\" r=\"2.4\" fill=\"#6b4fbb\"/></svg>",
+      "css": ".ds-icon { display: block; }"
     }
   ],
   "narrative": {
     "northStar": "The Settings Page",
-    "overview": "A category-standard settings page, built to the craft level of the browser's own settings. It states status plainly and refuses ornament and any metaphor a reader would have to learn. White page (graphite in dark), cards with a hairline border and soft radius, rows divided by hairlines, one blue for actions, focus and links, grey secondary text. Colour carries meaning only: red for refusals, invalid fields and destructive actions, green for a connected host, amber for a trust caution.",
+    "overview": "A category-standard settings page, built to the craft level of the browser's own settings. It states status plainly and refuses ornament and any metaphor a reader would have to learn. White page (graphite in dark), cards with a hairline border and soft radius, rows divided by hairlines, one violet for actions, focus and links, grey secondary text. Colour carries meaning only: red for refusals, invalid fields and destructive actions, green for a connected host, amber for a trust caution.",
     "keyCharacteristics": [
-      "One blue (action, focus, links); semantic colours are state, never decoration.",
+      "One violet (action, focus, links); semantic colours are state, never decoration.",
       "Cards with a tinted header band and hairline dividers; no shadows.",
       "System UI font throughout; monospace only for ids, usernames and host rules.",
       "Every colour is a token with a dark-theme counterpart, switched by prefers-color-scheme.",
@@ -258,7 +266,7 @@
       }
     ],
     "dos": [
-      "Do use Settings Blue only for primary actions, focus, links and secondary button labels.",
+      "Do use Gateway Violet only for primary actions, focus, links and secondary button labels.",
       "Do pair every tinted state with a text label and keep each semantic colour to its one meaning.",
       "Do define every new colour as a light token with a dark counterpart and switch through prefers-color-scheme.",
       "Do separate surfaces with hairlines and the header band grey; keep cards flat.",
@@ -268,11 +276,11 @@
       "Do use the system UI font and reserve monospace for ids, usernames and host rules."
     ],
     "donts": [
-      "Don't let a disabled primary keep its blue fill.",
+      "Don't let a disabled primary keep its violet fill.",
       "Don't add shadows, gradients or decorative motion; the page animates nothing beyond control states.",
       "Don't use red for anything but refusals and destruction, or green for anything but connection and success.",
       "Don't load web fonts or remote assets; the extension content security policy forbids them.",
-      "Don't introduce a second accent colour alongside the blue.",
+      "Don't introduce a second accent colour alongside the violet.",
       "Don't show or imply a password value anywhere on the page."
     ]
   }

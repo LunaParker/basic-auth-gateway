@@ -1,9 +1,9 @@
 ---
 name: Basic Auth Gateway options page
-description: A calm settings page in the manner of the browser's own settings - hairline cards, one blue for actions, status stated plainly.
+description: A calm settings page in the manner of the browser's own settings - hairline cards, one violet for actions, status stated plainly.
 colors:
-  action-blue: "#1a73e8"
-  action-blue-dark: "#8ab4f8"
+  action-violet: "#6b4fbb"
+  action-violet-dark: "#b8a4f4"
   on-action: "#ffffff"
   page: "#ffffff"
   card: "#ffffff"
@@ -71,7 +71,7 @@ spacing:
   xl: "20px"
 components:
   button-primary:
-    backgroundColor: "{colors.action-blue}"
+    backgroundColor: "{colors.action-violet}"
     textColor: "{colors.on-action}"
     typography: "{typography.body}"
     rounded: "{rounded.field}"
@@ -79,7 +79,7 @@ components:
     height: "36px"
   button-secondary:
     backgroundColor: "{colors.card}"
-    textColor: "{colors.action-blue}"
+    textColor: "{colors.action-violet}"
     typography: "{typography.body}"
     rounded: "{rounded.field}"
     padding: "0 16px"
@@ -198,12 +198,12 @@ components:
 
 **Creative North Star: "The Settings Page"**
 
-A category-standard settings page, built to the craft level of the browser's own settings. It states status plainly and refuses ornament and any metaphor a reader would have to learn. White page (graphite in dark), cards with a hairline border and soft radius, rows divided by hairlines, one blue for actions, focus and links, grey secondary text. Colour carries meaning only: red for refusals, invalid fields and destructive actions, green for a connected host, amber for a trust caution.
+A category-standard settings page, built to the craft level of the browser's own settings. It states status plainly and refuses ornament and any metaphor a reader would have to learn. White page (graphite in dark), cards with a hairline border and soft radius, rows divided by hairlines, one violet for actions, focus and links, grey secondary text. Colour carries meaning only: red for refusals, invalid fields and destructive actions, green for a connected host, amber for a trust caution.
 
 Density is moderate and the page is read in passes: the status banner first, then each profile card's password state and last refusal, then the forms. The page is visited rarely, so every state is labelled in words; colour never works alone.
 
 **Key Characteristics:**
-- One blue (action, focus, links); semantic colours are state, never decoration.
+- One violet (action, focus, links); semantic colours are state, never decoration.
 - Cards with a tinted header band and hairline dividers; no shadows.
 - System UI font throughout (the extension content security policy allows no web fonts); monospace only for ids, usernames and host rules.
 - Every colour is a token with a dark-theme counterpart, switched by `prefers-color-scheme`.
@@ -211,10 +211,10 @@ Density is moderate and the page is read in passes: the status banner first, the
 
 ## Colors
 
-A near-neutral grey and white palette with a single Google-settings blue and three semantic tint pairs. Light values are listed first; the dark set maps role for role (frontmatter keys ending `-dark`).
+A near-neutral grey and white palette with a single violet accent, shared with the toolbar icon, and three semantic tint pairs. Light values are listed first; the dark set maps role for role (frontmatter keys ending `-dark`).
 
 ### Primary
-- **Settings Blue** (#1a73e8; dark #8ab4f8): primary button fill, links, focus rings, text on secondary buttons, text selection tint, form accent and caret. The dark value is lighter so it holds contrast on graphite; the primary label flips to graphite (#202124) there.
+- **Gateway Violet** (#6b4fbb; dark #b8a4f4): primary button fill, links, focus rings, text on secondary buttons, text selection tint, form accent and caret, and the toolbar icon's tile. The dark value is lighter so it holds contrast on graphite; the primary label flips to graphite (#202124) there. Contrast: 6.07:1 on white and under a white label; dark 6.60:1 on the card and 7.40:1 under the graphite label.
 
 ### Neutral
 - **Page White** (#ffffff; dark #202124): page background.
@@ -274,11 +274,11 @@ Soft but restrained. Cards and banners use 8px; the card header band follows wit
 
 ### Buttons
 - **Shape:** 4px radius, 36px high, 16px side padding, 14px weight 500, no wrap.
-- **Primary:** Settings Blue fill, white label (graphite in dark); hover brightens by 8%. One per form: Save password, Import and allow these hosts, and the dialog submit (Add profile, Save changes; "Saving…" while pending).
-- **Secondary:** card surface, hairline border, blue label; hover fills with the header band grey (Add profile, Import preset…, Export all, Edit, Export, Cancel).
+- **Primary:** Gateway Violet fill, white label (graphite in dark); hover brightens by 8%. One per form: Save password, Import and allow these hosts, and the dialog submit (Add profile, Save changes; "Saving…" while pending).
+- **Secondary:** card surface, hairline border, violet label; hover fills with the header band grey (Add profile, Import preset…, Export all, Edit, Export, Cancel).
 - **Disabled:** card surface, hairline border, grey label, not-allowed cursor, no hover change. A disabled primary goes grey too, so it never reads as available (Export all with no profiles, the dialog Cancel while saving).
 - **Danger (two-click remove):** card surface, red label. First click arms it: red tint fill, red border, label changes to "Click again to remove", and it disarms after 5 seconds. The second click removes.
-- **Focus:** 2px blue outline with a 2px offset on buttons and links.
+- **Focus:** 2px violet outline with a 2px offset on buttons and links.
 
 ### Cards / Containers
 - **Corner Style:** 8px; 1px hairline border; no shadow.
@@ -297,10 +297,10 @@ Wrapping row, 6px gaps. Each chip is a 14px pill with a hairline border, 2px 10p
 ### Inputs / Fields
 - **Style:** 36px high, 12px side padding, 1px field-stroke border, 4px radius, card surface, 14px.
 - **Label:** a 12px grey label above, 4px gap; the input and its submit button sit in one row (8px gap), input flexing.
-- **Focus:** border turns blue and a 2px blue outline is drawn inset (-1px offset).
+- **Focus:** border turns violet and a 2px violet outline is drawn inset (-1px offset).
 - **Placeholder:** grey at full opacity.
 - **Read-only:** header band grey fill with a hairline border (the profile ID when editing).
-- **Invalid:** red border, and a red focus outline in place of blue.
+- **Invalid:** red border, and a red focus outline in place of violet.
 - **Textarea:** same stroke, radius and focus as the input, 13px mono, 6.5rem minimum, resizes vertically only.
 
 ### Add / edit dialog
@@ -315,10 +315,13 @@ A list under a top hairline, rows divided by hairlines, 10px vertical padding. E
 ### Messages
 Inline text under forms and in the profile footer: green for success, red for problems, announced through status or alert regions; empty messages take no space.
 
+### Toolbar icon
+A white password field holding three dots, on a Gateway Violet tile (7/32 corner radius); it pictures the prompt the extension answers. The same tile serves both toolbar themes, and the red `!` badge sits over its bottom-right corner. 32, 48 and 128 render from `icon/icon.svg` (128 is 96px art inside 16px of clear padding, as the store asks); 16 has its own pixel-snapped drawing, `icon/icon-16.svg`, so the dots stay crisp 2px squares. `icon/render.sh` writes the PNGs to `extension/icons/`.
+
 ## Do's and Don'ts
 
 ### Do:
-- **Do** use Settings Blue only for primary actions, focus, links and secondary button labels.
+- **Do** use Gateway Violet only for primary actions, focus, links and secondary button labels.
 - **Do** pair every tinted state with a text label and keep each semantic colour to its one meaning.
 - **Do** define every new colour as a light token with a dark counterpart and switch through `prefers-color-scheme`.
 - **Do** separate surfaces with hairlines and the header band grey; keep cards flat.
@@ -328,9 +331,9 @@ Inline text under forms and in the profile footer: green for success, red for pr
 - **Do** use the system UI font and reserve monospace for ids, usernames and host rules.
 
 ### Don't:
-- **Don't** let a disabled primary keep its blue fill.
+- **Don't** let a disabled primary keep its violet fill.
 - **Don't** add shadows, gradients or decorative motion; the page animates nothing beyond control states.
 - **Don't** use red for anything but refusals and destruction, or green for anything but connection and success.
 - **Don't** load web fonts or remote assets; the extension content security policy forbids them.
-- **Don't** introduce a second accent colour alongside the blue.
+- **Don't** introduce a second accent colour alongside the violet.
 - **Don't** show or imply a password value anywhere on the page.

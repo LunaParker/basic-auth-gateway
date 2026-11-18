@@ -11,7 +11,7 @@ Scope: the extension's options page (extension/options/options.html), Operate mo
 
 THESIS: The category standard, executed at the craft level of Chrome's own settings: a calm settings page that states its status plainly. It refuses ornament and any metaphor the reader would have to learn.
 
-OWN-WORLD: White page (dark: neutral graphite), cards with a hairline border and soft radius, rows divided by hairlines, Google-settings blue for the primary action, focus and links; grey secondary text; red only for refusals and destructive actions, green only for a connected host. System UI font throughout, monospace only for host rules and ids.
+OWN-WORLD: White page (dark: neutral graphite), cards with a hairline border and soft radius, rows divided by hairlines, one violet (the toolbar icon's tile colour) for the primary action, focus and links; grey secondary text; red only for refusals and destructive actions, green only for a connected host. System UI font throughout, monospace only for host rules and ids.
 
 STORY: She sees the host status banner, scans each profile card's password state and last refusal, sets a new password, edits a profile's hosts in the dialog, and imports a preset after reviewing exactly what will change.
 
