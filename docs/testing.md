@@ -42,3 +42,49 @@ On the options page, choose **Add profile**, enter a name, the username `user`, 
 Import your team's preset, set its password, and open one of its DEV sites, including from a browser-automation session if your team uses one.
 
 - Expected: the site loads with no prompt and the session doesn't stall.
+
+## 7. Only Basic challenges are answered
+
+Open `https://httpbin.org/digest-auth/auth/user/passwd` in a new window.
+
+- Expected: the browser's own login prompt appears; cancel it. The badge stays empty.
+
+## 8. Other sites can't use the login on their own
+
+Restart the browser. Open `https://example.com`, open its DevTools console, and run:
+
+```js
+fetch('https://httpbin.org/basic-auth/user/passwd', { mode: 'no-cors', credentials: 'include' })
+```
+
+- Expected: the Network panel shows the request as 401, and no prompt appears.
+- Then run `location.href = 'https://httpbin.org/basic-auth/user/passwd'`. It counts as following a link, so the page opens with `"authenticated": true`.
+
+## 9. Does the browser reuse an accepted login for other sites?
+
+Straight after step 8, go back to `https://example.com` and run the same `fetch` again.
+
+- Record the status. 200 means the browser re-sent the login it accepted in step 8 for another site's request; 401 means it keeps logins per site. The README's security model states which, so update it if a browser release changes the answer.
+
+## 10. Paused profiles
+
+**A password already stored under a new profile's ID.** Store a password under an ID that no profile uses, with the installed copy: `printf 'password\n' | <installed binary> set echo-demo --stdin`. Save this as `echo-demo.preset.json` and import it:
+
+```json
+{
+  "format": "basic-auth-gateway/preset@1",
+  "profiles": [{ "id": "echo-demo", "label": "Postman Echo", "username": "postman", "hosts": ["postman-echo.com"] }]
+}
+```
+
+- Expected: the preview says a password is already stored under this ID. After the import the card shows **Paused** and **Use stored password**, and `https://postman-echo.com/basic-auth` gets the browser's prompt with the badge reading "Postman Echo is paused". Choose **Use stored password**, then open the URL in a new window: it shows `"authenticated": true`. Remove the profile afterwards.
+
+**A password that fails to save.** Run `basic-auth-gateway uninstall` (without `--purge`). Edit the httpbin profile, type `passwd` as its password and save.
+
+- Expected: the card says the profile is paused because the password was not saved, and the httpbin URL from step 1 gets the browser's prompt. Run `basic-auth-gateway install`, reload the options page and save `passwd` on the card: the pause clears and step 1 works again.
+
+## 11. Leftover host access goes at the next start
+
+On the options page, open DevTools and run `document.body.onclick = () => chrome.permissions.request({ origins: ['https://example.org/*'] })`, click the page and allow the access. Restart the browser, open the options page again and run `chrome.permissions.getAll().then((p) => p.origins)` in its console.
+
+- Expected: `https://example.org/*` is gone and every profile's hosts are still listed.
