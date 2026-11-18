@@ -88,3 +88,10 @@ test('a paused profile passes and the badge says so', async () => {
   local.data.profiles[0].paused = null;
 });
 
+test('browser start and install remove host access no profile needs', async () => {
+  for (const event of ['startup', 'installed']) {
+    removed.length = 0;
+    await listeners[event]();
+    assert.deepEqual(removed, ['https://stale.example.org/*'], event);
+  }
+});

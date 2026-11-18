@@ -1,6 +1,7 @@
 // Wires auth challenges to the native host; every decision lives in lib/.
 import { CLEAR, badgeFor } from './lib/badge.js';
 import { createChallenges } from './lib/challenges.js';
+import { reconcileGrants } from './lib/flows.js';
 import { createHostClient } from './lib/host.js';
 import { createAnsweredStore, createState } from './lib/state.js';
 
@@ -56,5 +57,10 @@ chrome.webRequest.onCompleted.addListener((details) => {
 chrome.webRequest.onErrorOccurred.addListener((details) => {
   challenges.forget(details.requestId).catch(() => {});
 }, FILTER);
+
+// Only when no options page can be mid-save: browser start, and install or update.
+const reconcile = () => reconcileGrants({ permissions: chrome.permissions, loadProfiles: () => state.profiles() }).catch(() => {});
+chrome.runtime.onStartup.addListener(reconcile);
+chrome.runtime.onInstalled.addListener(reconcile);
 
 chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage());
