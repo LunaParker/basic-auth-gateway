@@ -61,6 +61,8 @@ a { color: var(--accent); }
 .badge.bad { background: var(--red-bg); border-color: transparent; color: var(--red); }
 .badge.warn { background: var(--amber-bg); border-color: transparent; color: var(--amber); }
 
+.paused-alert { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; padding: 8px 12px; border-radius: 4px; background: var(--amber-bg); color: var(--amber); }
+.paused-text { flex: 1 1 20rem; margin: 0; text-wrap: pretty; }
 .refusal-alert { margin: 0 0 12px; padding: 8px 12px; border-radius: 4px; background: var(--red-bg); color: var(--red); }
 .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 20px; margin: 0 0 14px; }
 .facts > div:first-child { grid-column: span 2; }

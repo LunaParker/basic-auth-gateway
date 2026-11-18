@@ -1,10 +1,11 @@
 // Options page: add, edit, import and export profiles, and set passwords. Passwords go straight to the native host.
 import {
+  LIMITS,
+  PAUSE,
   addProfile,
   describeImport,
   editProfile,
   exportPreset,
-  LIMITS,
   mergePreset,
   originsFor,
   originsToRelease,
@@ -13,7 +14,8 @@ import {
   splitHosts,
   validatePreset,
 } from '../lib/config.js';
-import { createHostClient } from '../lib/host.js';
+import { importPreset, saveProfile, setPassword, storedCredentials, useStoredPassword } from '../lib/flows.js';
+import { HostError, createHostClient } from '../lib/host.js';
 import { rulesOf } from '../lib/match.js';
 import { createState } from '../lib/state.js';
 
@@ -31,6 +33,7 @@ const HOST_PROBLEMS = {
 const STORES = { 'macos-keychain': 'macOS Keychain', 'windows-credential-manager': 'Windows Credential Manager' };
 
 let pendingImport = null;
+let latestFile = null; // only the most recently chosen file may open a preview
 let flash = null; // a message for one profile that must survive the next re-render
 let currentProfiles = [];
 const passwordKnown = new Map(); // profile id -> true, false, or null while the host is unavailable
@@ -70,6 +73,19 @@ async function passwordState(profileId, hostOk) {
   } catch {
     return null;
   }
+}
+
+function unreleasedNote(origins) {
+  return origins.length ? ` Access to ${origins.join(', ')} couldn't be given back; it goes when the browser next starts.` : '';
+}
+
+function pausedText(reason, isSet) {
+  if (reason === PAUSE.saving) return "Paused: the last save didn't store the password. Set it below to finish; until then this profile answers nothing.";
+  if (isSet === true) {
+    return 'Paused: a password was already stored under this ID on this computer, by an earlier profile or another browser. Use it, or set a new one below.';
+  }
+  if (isSet === false) return 'Paused until a password is set. Set one below.';
+  return "Paused: the credential store couldn't be checked. Once the host is connected, use the stored password or set a new one.";
 }
 
 async function releaseOrigins(before, after) {
@@ -112,8 +128,27 @@ async function renderProfile(profile, profiles, refusal, hostOk) {
   $('.password-state', card).textContent = isSet === null ? 'Unknown while the host is unavailable' : isSet ? 'Set' : 'Not set';
 
   const badges = $('.badges', card);
+  if (profile.paused) badges.append(el('span', 'badge warn', 'Paused'));
   if (refusal) badges.append(el('span', 'badge bad', 'Refused'));
   if (isSet === false) badges.append(el('span', 'badge bad', 'No password'));
+
+  if (profile.paused) {
+    const paused = $('.paused-alert', card);
+    paused.hidden = false;
+    $('.paused-text', paused).textContent = pausedText(profile.paused, isSet);
+    const use = $('.use-stored', paused);
+    use.hidden = !(profile.paused === PAUSE.confirmStored && isSet === true);
+    use.addEventListener('click', async () => {
+      try {
+        await useStoredPassword(profile.id, { state });
+      } catch (error) {
+        say(message, `Could not resume the profile: ${error.message}`, 'problem');
+        return;
+      }
+      flash = { profileId: profile.id, text: `${profile.label} now uses the stored password.`, tone: 'ok', focus: '.edit-profile', inFooter: true };
+      await render().catch(() => say(message, 'The profile resumed, but the page could not refresh. Reload it.', 'problem'));
+    });
+  }
 
   if (refusal) {
     const when = new Date(refusal.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -136,13 +171,15 @@ async function renderProfile(profile, profiles, refusal, hostOk) {
     input.value = '';
     if (!value) return;
     try {
-      await host.setPassword(profile.id, value);
+      await setPassword(profile.id, value, { state, host });
     } catch (error) {
-      say(formMessage, `Could not save the password: ${problem(error)}`, 'problem');
+      const text = error instanceof HostError
+        ? `Could not save the password: ${problem(error)}`
+        : `The password was saved, but the profile could not resume: ${error.message}. Reload the page.`;
+      say(formMessage, text, 'problem');
       return;
     }
     try {
-      await state.forgetRefusal(profile.id);
       flash = { profileId: profile.id, text: `Password saved for ${profile.label}.`, tone: 'ok', focus: '.password-input' };
       await render();
     } catch {
@@ -211,7 +248,7 @@ async function render() {
 function refreshImport(profiles) {
   try {
     pendingImport.origins = originsFor(mergePreset(profiles, pendingImport.incoming));
-    showPreview(pendingImport.incoming, profiles);
+    showPreview(pendingImport.incoming, profiles, pendingImport.found);
   } catch (error) {
     resetImport();
     say($('#import-message'), `The preset no longer fits your profiles: ${error.message}. Choose it again after fixing that.`, 'problem');
@@ -224,9 +261,9 @@ function resetImport() {
   $('#preset-file').value = '';
 }
 
-// Lists what the import changes; an existing profile whose hosts or user change gets a caution,
-// because its stored password will then be sent to those hosts.
-function showPreview(incoming, stored) {
+// Lists what the import changes. A caution marks a profile whose stored password would reach new hosts or a new
+// user, and a new ID that `found` says may already have a password stored.
+function showPreview(incoming, stored, found) {
   $('#preset-summary').replaceChildren(
     ...describeImport(stored, incoming).map(({ profile, isNew, added, dropped, userChanged, previousUser }) => {
       const item = el('li');
@@ -239,6 +276,12 @@ function showPreview(incoming, stored) {
         head.append(el('span', 'badge', 'New'));
         detail.append('Username ', el('code', '', profile.username), ', hosts ', ...codes(profile.hosts), '.');
         item.append(detail);
+        if (found.has(profile.id) && found.get(profile.id) !== false) {
+          const note = found.get(profile.id)
+            ? 'A password is already stored under this ID on this computer. The profile starts paused until you choose to use it or set a new one.'
+            : "Couldn't check the credential store, so the profile starts paused until you use a stored password or set a new one.";
+          item.append(el('p', 'caution', note));
+        }
         return item;
       }
       if (!added.length && !dropped.length && !userChanged) {
@@ -273,6 +316,8 @@ $('#import-preset').addEventListener('click', () => {
 
 $('#preset-file').addEventListener('change', async (event) => {
   const message = $('#import-message');
+  const token = {};
+  latestFile = token;
   say(message, '');
   pendingImport = null;
   $('#preset-preview').hidden = true;
@@ -286,9 +331,13 @@ $('#preset-file').addEventListener('change', async (event) => {
     const incoming = validatePreset(JSON.parse(await file.text()));
     const stored = await state.profiles();
     const merged = mergePreset(stored, incoming);
-    pendingImport = { incoming, origins: originsFor(merged) };
-    showPreview(incoming, stored);
+    const fresh = incoming.map((profile) => profile.id).filter((id) => !stored.some((profile) => profile.id === id));
+    const found = await storedCredentials(host, fresh);
+    if (latestFile !== token) return;
+    pendingImport = { incoming, origins: originsFor(merged), found };
+    showPreview(incoming, stored, found);
   } catch (error) {
+    if (latestFile !== token) return;
     say(message, error instanceof SyntaxError ? 'The file is not valid JSON.' : error.message, 'problem');
   }
 });
@@ -302,12 +351,15 @@ $('#preset-import').addEventListener('click', () => {
     .request({ origins })
     .then(async (granted) => {
       if (!granted) return say(message, 'Host access was not granted, so nothing was imported.', 'problem');
-      const current = await state.profiles();
-      const merged = mergePreset(current, incoming);
-      await state.saveProfiles(merged);
-      await releaseOrigins(current, merged);
+      const deps = { state, host, permissions: chrome.permissions, known: currentProfiles };
+      const outcome = await importPreset(incoming, origins, deps);
+      if (!outcome.imported) {
+        return say(message, `Nothing was imported: ${outcome.error.message}${unreleasedNote(outcome.unreleased)}`, 'problem');
+      }
       resetImport();
-      say(message, 'Imported.', 'ok');
+      const count = outcome.paused.length;
+      const paused = count === 1 ? ' 1 new profile starts paused; see its card.' : count ? ` ${count} new profiles start paused; see their cards.` : '';
+      say(message, `Imported.${paused}${unreleasedNote(outcome.unreleased)}`, outcome.unreleased.length ? 'problem' : 'ok');
       await render();
     })
     .catch((error) => say(message, error.message, 'problem'));
@@ -370,7 +422,7 @@ function openDialog(profile, from) {
     : 'Lowercase letters, digits and hyphens. It follows the name until you edit it.';
   const known = profile ? passwordKnown.get(profile.id) : undefined;
   $('#pf-password-help').textContent = !profile
-    ? "Optional. It goes straight to your system's credential store, never into the extension."
+    ? "Optional. It goes straight to your system's credential store, never into the extension. If one is already stored under this ID, the profile starts paused until you choose."
     : known === false
       ? 'Optional. No password is set yet.'
       : known
@@ -407,54 +459,36 @@ dialog.addEventListener('close', () => {
 });
 $('#add-profile').addEventListener('click', (event) => openDialog(null, event.currentTarget));
 
-async function releaseUnneeded(origins, profiles) {
-  const needed = new Set(originsFor(profiles));
-  const unused = origins.filter((origin) => !needed.has(origin));
-  if (unused.length) await chrome.permissions.remove({ origins: unused });
-}
-
-// Resolves true once the profile is stored. Before that point any failure gives back the access it was granted;
-// after it, nothing may report the profile as unsaved.
+// Resolves true once the profile is stored; after that point nothing may report it as unsaved.
 async function saveFromDialog(job) {
   const abandoned = () => job.abandoned || pending !== job || !dialog.open;
   const report = (text) => say(abandoned() ? $('#import-message') : $('#dialog-message'), text, 'problem');
-  let stored = currentProfiles;
-  let result;
-  try {
-    // First statement, so the request runs inside the submit's user gesture.
-    const granted = await chrome.permissions.request({ origins: job.origins });
-    if (!granted) {
-      report('Host access was not granted, so nothing was saved.');
-      return false;
-    }
-    stored = await state.profiles();
-    result = abandoned() ? null : job.attempt(stored);
-    if (!result?.profiles) {
-      await releaseUnneeded(job.origins, stored);
-      if (result) showErrors(result.errors);
-      else report('The dialog was closed before saving, so nothing was saved.');
-      return false;
-    }
-    await state.saveProfiles(result.profiles);
-  } catch (error) {
-    await releaseUnneeded(job.origins, stored).catch(() => {});
-    report(`Could not save the profile: ${error.message}`);
+  // First statement, so the request runs inside the submit's user gesture.
+  const granted = await chrome.permissions.request({ origins: job.origins });
+  if (!granted) {
+    report('Host access was not granted, so nothing was saved.');
     return false;
   }
-  await releaseOrigins(stored, result.profiles).catch(() => {});
-  const { label } = result.profiles.find((profile) => profile.id === job.id);
-  const did = job.isEdit ? `Saved changes to ${label}` : `Added ${label}`;
-  let text = `${did}.`;
+  const outcome = await saveProfile(job, { state, host, permissions: chrome.permissions, abandoned });
+  if (!outcome.saved) {
+    if (outcome.errors) showErrors(outcome.errors);
+    else if (outcome.abandoned) report('The dialog was closed before saving, so nothing was saved.');
+    else report(`Could not save the profile: ${outcome.error.message}`);
+    return false;
+  }
+  const did = job.isEdit ? `Saved changes to ${outcome.label}` : `Added ${outcome.label}`;
+  let text = job.password ? `${did}. Password saved.` : `${did}.`;
   let tone = 'ok';
-  if (job.password) {
-    try {
-      await host.setPassword(job.id, job.password);
-      await state.forgetRefusal(job.id).catch(() => {});
-      text = `${did}. Password saved.`;
-    } catch (error) {
-      text = `${did}, but the password was not saved. ${problem(error)}`;
-      tone = 'problem';
-    }
+  if (outcome.problem) {
+    text = `${did}, but it is paused: the password was not saved. ${problem(outcome.problem)} Set it on the card to finish.`;
+    tone = 'problem';
+  } else if (outcome.paused === PAUSE.confirmStored) {
+    text = `${did}. It starts paused: a password may already be stored under its ID, so choose on its card whether to use it.`;
+    tone = 'info';
+  }
+  if (outcome.unreleased.length) {
+    text += unreleasedNote(outcome.unreleased);
+    tone = 'problem';
   }
   flash = { profileId: job.id, text, tone, focus: '.edit-profile', inFooter: true };
   if (pending === job) {
@@ -480,7 +514,8 @@ form.addEventListener('submit', (event) => {
     hosts: splitHosts(fields.hosts.value),
   };
   const editingId = editing;
-  const attempt = (profiles) => (editingId ? editProfile(profiles, editingId, input) : addProfile(profiles, input));
+  const attempt = (profiles, paused) =>
+    editingId ? editProfile(profiles, editingId, input, { paused }) : addProfile(profiles, input, { paused });
   let checked;
   try {
     checked = attempt(currentProfiles);
@@ -497,6 +532,7 @@ form.addEventListener('submit', (event) => {
     isEdit: Boolean(editingId),
     password: passwordField.value,
     origins: originsFor([checked.profiles.find((profile) => profile.id === id)]),
+    known: currentProfiles,
     abandoned: false,
   };
   pending = job;
