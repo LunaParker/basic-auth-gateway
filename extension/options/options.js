@@ -85,7 +85,7 @@ function pausedText(reason, isSet) {
     return 'Paused: a password was already stored under this ID on this computer, by an earlier profile or another browser. Use it, or set a new one below.';
   }
   if (isSet === false) return 'Paused until a password is set. Set one below.';
-  return "Paused: the credential store couldn't be checked. Once the host is connected, use the stored password or set a new one.";
+  return "Paused: the credential store couldn't be checked. Once the host is connected, use a stored password if there is one, or set a new one.";
 }
 
 async function releaseOrigins(before, after) {
@@ -422,7 +422,7 @@ function openDialog(profile, from) {
     : 'Lowercase letters, digits and hyphens. It follows the name until you edit it.';
   const known = profile ? passwordKnown.get(profile.id) : undefined;
   $('#pf-password-help').textContent = !profile
-    ? "Optional. It goes straight to your system's credential store, never into the extension. If one is already stored under this ID, the profile starts paused until you choose."
+    ? "Optional. It goes straight to your system's credential store, never into the extension. Leave it empty and, if one is already stored under this ID, the profile starts paused until you choose to use it or set a new one."
     : known === false
       ? 'Optional. No password is set yet.'
       : known
@@ -480,7 +480,9 @@ async function saveFromDialog(job) {
   let text = job.password ? `${did}. Password saved.` : `${did}.`;
   let tone = 'ok';
   if (outcome.problem) {
-    text = `${did}, but it is paused: the password was not saved. ${problem(outcome.problem)} Set it on the card to finish.`;
+    text = outcome.problem instanceof HostError
+      ? `${did}, but it is paused: the password was not saved. ${problem(outcome.problem)} Set it on the card to finish.`
+      : `${did} and its password was saved, but it is still paused: ${outcome.problem.message}. Save the password on the card again to finish.`;
     tone = 'problem';
   } else if (outcome.paused === PAUSE.confirmStored) {
     text = `${did}. It starts paused: a password may already be stored under its ID, so choose on its card whether to use it.`;
