@@ -90,6 +90,12 @@ test('a cross-site request to a paused profile passes as cross-site', () => {
   assert.equal(decide(challenge, [{ ...team, paused: 'saving' }], {}).reason, 'cross-site');
 });
 
+test('a page on a paused profile\'s host is not a trusted initiator', () => {
+  const granted = { id: 'granted', label: 'Granted', username: 'g', presetHosts: [], extraHosts: ['granted.example.net'], paused: 'confirm-stored' };
+  const challenge = details({ initiator: 'https://granted.example.net', type: 'image', method: 'GET' });
+  assert.deepEqual(decide(challenge, [team, granted], {}), { action: 'pass', reason: 'cross-site' });
+});
+
 test('a challenge while the first answer is still pending passes quietly', () => {
   const answered = { 1: { at: 0, hosts: { 'www.dev.example.com': { profileId: 'team-dev', state: 'pending' } } } };
   assert.deepEqual(decide(details(), [team], answered), { action: 'pass', reason: 'pending' });

@@ -4,7 +4,7 @@ import { findProfile, normalizeHost } from './match.js';
 
 const NAVIGATION_METHODS = new Set(['GET', 'HEAD']);
 
-// Only what the user could have asked for: no initiator, a covered https page, or a top-level GET or HEAD.
+// Only what the user could have asked for: no initiator, an https page an active profile covers, or a top-level GET or HEAD.
 function fromUser(details, profiles) {
   if (details.initiator === undefined) return true;
   if (details.type === 'main_frame' && NAVIGATION_METHODS.has(String(details.method).toUpperCase())) return true;
@@ -14,7 +14,8 @@ function fromUser(details, profiles) {
   } catch {
     return false;
   }
-  return origin.protocol === 'https:' && findProfile(profiles, origin.hostname) !== null;
+  const owner = findProfile(profiles, origin.hostname);
+  return origin.protocol === 'https:' && owner !== null && !owner.paused;
 }
 
 // This host's state in the request's record: 'pending', 'answered', or null when it has none.
