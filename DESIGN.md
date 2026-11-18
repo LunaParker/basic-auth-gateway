@@ -16,7 +16,7 @@ colors:
   refusal-red-tint: "#fce8e6"
   connected-green: "#137333"
   connected-green-tint: "#e6f4ea"
-  caution-amber: "#b06000"
+  caution-amber: "#a35800"
   caution-amber-tint: "#fef7e0"
   scrim: "rgba(32, 33, 36, 0.6)"
   page-dark: "#202124"
@@ -190,6 +190,11 @@ components:
     textColor: "{colors.caution-amber}"
     rounded: "{rounded.field}"
     padding: "6px 10px"
+  paused-alert:
+    backgroundColor: "{colors.caution-amber-tint}"
+    textColor: "{colors.caution-amber}"
+    rounded: "{rounded.field}"
+    padding: "8px 12px"
 ---
 
 # Design System: Basic Auth Gateway options page
@@ -229,12 +234,12 @@ A near-neutral grey and white palette with a single violet accent, shared with t
 ### Semantic
 - **Refusal Red** (#c5221f; dark #f28b82) on **Red Tint** (#fce8e6; dark #3c2a29): refusals, missing password, problem banner and messages, the remove action, invalid fields and their error lines.
 - **Connected Green** (#137333; dark #81c995) on **Green Tint** (#e6f4ea; dark #233b2c): a connected host and success messages.
-- **Caution Amber** (#b06000; dark #fdd663) on **Amber Tint** (#fef7e0; dark #3c3420): changed profiles in the import preview and their trust note.
+- **Caution Amber** (#a35800; dark #fdd663) on **Amber Tint** (#fef7e0; dark #3c3420): a trust caution. Changed profiles in the import preview and their trust note, a new ID that may already have a stored password, and a paused profile with its reason. The light value holds 4.96:1 on the tint and 5.31:1 on white.
 
 ### Named Rules
-**The Meaning-Only Colour Rule.** Red, green and amber appear only when they state something: refusal or destruction, connection or success, a trust change. A neutral state is grey, never tinted.
+**The Meaning-Only Colour Rule.** Red, green and amber appear only when they state something: refusal or destruction, connection or success, a trust change or a pause. A neutral state is grey, never tinted.
 
-**The Words-Beside-Colour Rule.** Every tinted state also carries a text label (Refused, No password, Changes, the banner sentence). Colour is never the only signal.
+**The Words-Beside-Colour Rule.** Every tinted state also carries a text label (Paused, Refused, No password, Changes, the banner sentence). Colour is never the only signal.
 
 ## Typography
 
@@ -268,7 +273,7 @@ Flat. There are no shadows, the dialog included: it takes a hairline border over
 
 ## Shapes
 
-Soft but restrained. Cards and banners use 8px; the card header band follows with 8px top corners so it sits inside the border. Inputs, textareas, buttons and the caution note use 4px; the dialog uses 8px like the cards. Badges are 12px and host chips 14px pills. The banner status marker is a 10px CSS circle. Borders are always 1px and solid.
+Soft but restrained. Cards and banners use 8px; the card header band follows with 8px top corners so it sits inside the border. Inputs, textareas, buttons, the caution note and the paused and refusal alerts use 4px; the dialog uses 8px like the cards. Badges are 12px and host chips 14px pills. The banner status marker is a 10px CSS circle. Borders are always 1px and solid.
 
 ## Components
 
@@ -283,10 +288,10 @@ Soft but restrained. Cards and banners use 8px; the card header band follows wit
 ### Cards / Containers
 - **Corner Style:** 8px; 1px hairline border; no shadow.
 - **Header band:** header grey, 12px 16px padding, hairline below, heading left and badges right, space between.
-- **Body:** 14px 16px 16px padding. Profile cards show a heading with the id in mono beneath, a facts grid, labelled read-only host lists, the forms grid, then a footer under a hairline holding Edit, Export and Remove profile with a status line for add, edit and export messages. The top card is headed "Profiles" and carries Add profile, Import preset… (opens a hidden file input) and Export all.
+- **Body:** 14px 16px 16px padding. Profile cards show a heading with the id in mono beneath, the paused alert when the profile is paused, a facts grid, labelled read-only host lists, the forms grid, then a footer under a hairline holding Edit, Export and Remove profile with a status line for add, edit and export messages. The top card is headed "Profiles" and carries Add profile, Import preset… (opens a hidden file input) and Export all.
 
 ### Badges
-Pill, 12px weight 500, 2px 10px padding. **Neutral** (New, No change): card surface, hairline border, grey text. **Bad** (Refused, No password): red on red tint, no border. **Warn** (Changes): amber on amber tint. **Good**: green on green tint, defined in the stylesheet but not currently used by the page.
+Pill, 12px weight 500, 2px 10px padding. **Neutral** (New, No change): card surface, hairline border, grey text. **Bad** (Refused, No password): red on red tint, no border. **Warn** (Paused, Changes): amber on amber tint. In a profile header the order is Paused, Refused, No password. **Good**: green on green tint, defined in the stylesheet but not currently used by the page.
 
 ### Status banner
 Full-width row, 8px radius, 10px 16px padding, with a 10px dot in the current text colour. Info (checking): grey on header grey. Ok (connected): green on green tint. Problem: red on red tint. It is a polite status region; text always names the state.
@@ -306,11 +311,14 @@ Wrapping row, 6px gaps. Each chip is a 14px pill with a hairline border, 2px 10p
 ### Add / edit dialog
 A native `<dialog>`, flat like the cards: 1px hairline border, 8px radius, no shadow, scrim backdrop, min(32rem, 100vw - 32px) wide. A 16px/500 title, then field groups (Name, ID, Username, Hosts, Password), each a 12px grey label, the control, a 12px red error line, then a 12px grey help line; empty lines take no space. A message line sits between the groups and the buttons, outside the part that goes inert, so a failed save is announced. Cancel (secondary) and the primary submit sit bottom right. While saving, the field groups go inert, the submit reads "Saving…", Cancel is disabled and Escape is held; afterwards focus returns to the first invalid field or the submit.
 
+### Paused alert
+A paused profile answers no login challenge until the user finishes something, and the alert says so at the top of its card body, above the refusal alert and the facts grid, with 12px below. Amber on amber tint, 4px radius, 8px 12px padding, no border; a wrapping row with 8px by 12px gaps, the text flexing from 20rem. The text opens with "Paused" and gives the reason in words (the last password save failed, a password is already stored under this ID on this computer, or the credential store couldn't be checked) and how to finish. When a stored password is known to exist, a secondary Use stored password button sits beside the text and wraps beneath it on a narrow card. It pairs with the amber Paused badge in the header.
+
 ### Facts grid
 Definition list of small grey terms over values (Username, Password, Last refusal), wrapping long values anywhere; the refusal fact is hidden when there is none and a red refusal alert (4px radius, red on tint) appears above the grid when one exists.
 
 ### Import preview rows
-A list under a top hairline, rows divided by hairlines, 10px vertical padding. Each row: a head (profile name weight 500, then a badge for New, No change or Changes), a grey detail line with inline mono code, and, for a changed profile, an amber caution note (6px 10px, 4px radius) stating the hosts that will receive the stored password, any username change, and the trust warning. Actions (primary Import, secondary Cancel) follow with a 12px gap.
+A list under a top hairline, rows divided by hairlines, 10px vertical padding. Each row: a head (profile name weight 500, then a badge for New, No change or Changes), a grey detail line with inline mono code, and, for a changed profile, an amber caution note (6px 10px, 4px radius) stating the hosts that will receive the stored password, any username change, and the trust warning. A new profile whose ID may already have a stored password gets the same amber caution, saying it starts paused until the user uses that password or sets a new one, or that the credential store couldn't be checked when the host is unavailable. Actions (primary Import, secondary Cancel) follow with a 12px gap.
 
 ### Messages
 Inline text under forms and in the profile footer: green for success, red for problems, announced through status or alert regions; empty messages take no space.

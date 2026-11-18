@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-18T21:09:49Z",
+  "generatedAt": "2026-11-18T23:30:00Z",
   "title": "Design System: Basic Auth Gateway options page",
   "extensions": {
     "colorMeta": {
@@ -82,11 +82,11 @@
       "caution-amber": {
         "role": "semantic",
         "displayName": "Caution Amber",
-        "canonical": "#b06000",
+        "canonical": "#a35800",
         "tonalRamp": [
           "#4d2900",
           "#7a4300",
-          "#b06000",
+          "#a35800",
           "#e37400",
           "#f9ab00",
           "#fdd663",
@@ -180,9 +180,9 @@
       "name": "Badges",
       "kind": "chip",
       "refersTo": "badge-neutral",
-      "description": "Neutral, good, bad and warn badge variants.",
-      "html": "<span class=\"ds-b\">New</span> <span class=\"ds-b ds-good\">Connected</span> <span class=\"ds-b ds-bad\">Refused</span> <span class=\"ds-b ds-warn\">Changes</span>",
-      "css": ".ds-b { display: inline-block; font: 500 12px system-ui, sans-serif; padding: 2px 10px; border-radius: 12px; background: #fff; border: 1px solid #dadce0; color: #5f6368; } .ds-good { background: #e6f4ea; border-color: transparent; color: #137333; } .ds-bad { background: #fce8e6; border-color: transparent; color: #c5221f; } .ds-warn { background: #fef7e0; border-color: transparent; color: #b06000; }"
+      "description": "Neutral, good, bad and warn badge variants; warn marks Paused and Changes.",
+      "html": "<span class=\"ds-b\">New</span> <span class=\"ds-b ds-good\">Connected</span> <span class=\"ds-b ds-bad\">Refused</span> <span class=\"ds-b ds-warn\">Paused</span> <span class=\"ds-b ds-warn\">Changes</span>",
+      "css": ".ds-b { display: inline-block; font: 500 12px system-ui, sans-serif; padding: 2px 10px; border-radius: 12px; background: #fff; border: 1px solid #dadce0; color: #5f6368; } .ds-good { background: #e6f4ea; border-color: transparent; color: #137333; } .ds-bad { background: #fce8e6; border-color: transparent; color: #c5221f; } .ds-warn { background: #fef7e0; border-color: transparent; color: #a35800; }"
     },
     {
       "name": "Status Banner",
@@ -217,12 +217,20 @@
       "css": ".ds-dialog { position: static; width: min(32rem, 100%); padding: 20px; border: 1px solid #dadce0; border-radius: 8px; background: #fff; color: #202124; font: 14px/1.45 system-ui, sans-serif; } .ds-dialog h2 { margin: 0 0 8px; font-size: 16px; font-weight: 500; } .ds-group { display: grid; gap: 4px; margin-bottom: 14px; } .ds-group label, .ds-help, .ds-error { font-size: 12px; margin: 0; } .ds-group label, .ds-help { color: #5f6368; } .ds-error { color: #c5221f; } .ds-group input, .ds-group textarea { width: 100%; padding: 0 12px; border: 1px solid #80868b; border-radius: 4px; background: #fff; color: #202124; } .ds-group input { height: 36px; } .ds-group textarea { padding: 7px 12px; resize: vertical; } .ds-mono { font: 13px/1.5 ui-monospace, Menlo, monospace; } [aria-invalid=\"true\"] { border-color: #c5221f !important; } .ds-dfoot { display: flex; justify-content: flex-end; gap: 8px; } .ds-btn-secondary, .ds-btn-primary { height: 36px; padding: 0 16px; border: 1px solid #dadce0; border-radius: 4px; background: #fff; color: #6b4fbb; font: 500 14px system-ui, sans-serif; } .ds-btn-primary { background: #6b4fbb; border-color: #6b4fbb; color: #fff; }"
     },
     {
+      "name": "Paused Alert",
+      "kind": "custom",
+      "refersTo": "paused-alert",
+      "description": "Top of a paused profile's card body, above the refusal alert and facts: amber on amber tint, the reason in words, and a secondary Use stored password button beside the text when a stored password is known to exist, wrapping beneath it on a narrow card.",
+      "html": "<div class=\"ds-paused\"><p class=\"ds-paused-text\">Paused: a password was already stored under this ID on this computer, by an earlier profile or another browser. Use it, or set a new one below.</p><button class=\"ds-btn-secondary\">Use stored password</button></div>",
+      "css": ".ds-paused { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; padding: 8px 12px; border-radius: 4px; background: #fef7e0; color: #a35800; font: 14px/1.45 system-ui, sans-serif; } .ds-paused-text { flex: 1 1 20rem; margin: 0; text-wrap: pretty; } .ds-btn-secondary { height: 36px; padding: 0 16px; border: 1px solid #dadce0; border-radius: 4px; background: #fff; color: #6b4fbb; font: 500 14px system-ui, sans-serif; cursor: pointer; white-space: nowrap; } .ds-btn-secondary:hover { background: #f8f9fa; } .ds-btn-secondary:focus-visible { outline: 2px solid #1a73e8; outline-offset: 2px; }"
+    },
+    {
       "name": "Import Preview Row",
       "kind": "custom",
       "refersTo": "caution-note",
-      "description": "A changed profile with its amber caution before host access is requested.",
+      "description": "A changed profile, or a new ID that may already have a stored password, with its amber caution before host access is requested.",
       "html": "<div class=\"ds-row\"><div class=\"ds-head\"><span class=\"ds-what\">Team staging</span><span class=\"ds-warnb\">Changes</span></div><p class=\"ds-detail\">Adds <code>*.example.com</code></p><p class=\"ds-caution\">Its stored password will also be sent to <code>*.example.com</code>. Import only if you trust where this preset came from.</p></div>",
-      "css": ".ds-row { padding: 10px 0; border-bottom: 1px solid #dadce0; color: #202124; font: 14px/1.45 system-ui, sans-serif; } .ds-head { display: flex; align-items: center; gap: 8px; } .ds-what { font-weight: 500; } .ds-warnb { font: 500 12px system-ui, sans-serif; padding: 2px 10px; border-radius: 12px; background: #fef7e0; color: #b06000; } .ds-detail { margin: 4px 0 0; color: #5f6368; } .ds-row code { font: 12.5px ui-monospace, Menlo, monospace; } .ds-caution { margin: 6px 0 0; padding: 6px 10px; border-radius: 4px; background: #fef7e0; color: #b06000; }"
+      "css": ".ds-row { padding: 10px 0; border-bottom: 1px solid #dadce0; color: #202124; font: 14px/1.45 system-ui, sans-serif; } .ds-head { display: flex; align-items: center; gap: 8px; } .ds-what { font-weight: 500; } .ds-warnb { font: 500 12px system-ui, sans-serif; padding: 2px 10px; border-radius: 12px; background: #fef7e0; color: #a35800; } .ds-detail { margin: 4px 0 0; color: #5f6368; } .ds-row code { font: 12.5px ui-monospace, Menlo, monospace; } .ds-caution { margin: 6px 0 0; padding: 6px 10px; border-radius: 4px; background: #fef7e0; color: #a35800; }"
     },
     {
       "name": "Toolbar Icon",
@@ -246,12 +254,12 @@
     "rules": [
       {
         "name": "The Meaning-Only Colour Rule",
-        "body": "Red, green and amber appear only when they state something: refusal or destruction, connection or success, a trust change. A neutral state is grey, never tinted.",
+        "body": "Red, green and amber appear only when they state something: refusal or destruction, connection or success, a trust change or a pause. A neutral state is grey, never tinted.",
         "section": "colors"
       },
       {
         "name": "The Words-Beside-Colour Rule",
-        "body": "Every tinted state also carries a text label. Colour is never the only signal.",
+        "body": "Every tinted state also carries a text label (Paused, Refused, No password, Changes, the banner sentence). Colour is never the only signal.",
         "section": "colors"
       },
       {
