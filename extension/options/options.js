@@ -43,6 +43,8 @@ function say(element, text, tone = 'info') {
   element.dataset.tone = tone;
 }
 
+const clause = (text) => String(text).replace(/\.+$/, '');
+
 function problem(error) {
   return HOST_PROBLEMS[error.kind] ?? error.message;
 }
@@ -80,7 +82,7 @@ function unreleasedNote(origins) {
 }
 
 function pausedText(reason, isSet) {
-  if (reason === PAUSE.saving) return "Paused: the last save didn't store the password. Set it below to finish; until then this profile answers nothing.";
+  if (reason === PAUSE.saving) return "Paused: the last save didn't finish. Set the password below; until then this profile answers nothing.";
   if (isSet === true) {
     return 'Paused: a password was already stored under this ID on this computer, by an earlier profile or another browser. Use it, or set a new one below.';
   }
@@ -175,7 +177,7 @@ async function renderProfile(profile, profiles, refusal, hostOk) {
     } catch (error) {
       const text = error instanceof HostError
         ? `Could not save the password: ${problem(error)}`
-        : `The password was saved, but the profile could not resume: ${error.message}. Reload the page.`;
+        : `The password was saved, but the profile could not resume: ${clause(error.message)}. Reload the page.`;
       say(formMessage, text, 'problem');
       return;
     }
@@ -482,7 +484,7 @@ async function saveFromDialog(job) {
   if (outcome.problem) {
     text = outcome.problem instanceof HostError
       ? `${did}, but it is paused: the password was not saved. ${problem(outcome.problem)} Set it on the card to finish.`
-      : `${did} and its password was saved, but it is still paused: ${outcome.problem.message}. Save the password on the card again to finish.`;
+      : `${did} and its password was saved, but it is still paused: ${clause(outcome.problem.message)}. Save the password on the card again to finish.`;
     tone = 'problem';
   } else if (outcome.paused === PAUSE.confirmStored) {
     text = `${did}. It starts paused: a password may already be stored under its ID, so choose on its card whether to use it.`;
