@@ -496,12 +496,17 @@ form.addEventListener('submit', (event) => {
   };
   pending = job;
   lock(true);
-  saveFromDialog(job).then((saved) => {
-    if (saved || pending !== job) return;
-    pending = null;
-    lock(false);
-    if (dialog.open) (form.querySelector('[aria-invalid="true"]') ?? submit).focus();
-  });
+  saveFromDialog(job)
+    .catch((error) => {
+      say($('#dialog-message'), `Could not save the profile: ${error.message}`, 'problem');
+      return false;
+    })
+    .then((saved) => {
+      if (saved || pending !== job) return;
+      pending = null;
+      lock(false);
+      if (dialog.open) (form.querySelector('[aria-invalid="true"]') ?? submit).focus();
+    });
 });
 
 render().catch((error) => say($('#host-status'), problem(error), 'problem'));
