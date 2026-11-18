@@ -409,7 +409,9 @@ form.addEventListener('submit', (event) => {
   showErrors();
   const id = editingId ?? input.id;
   const password = passwordField.value;
+  const label = submit.textContent;
   submit.disabled = true;
+  submit.textContent = 'Saving…';
   // permissions.request needs the submit's user gesture, so it runs before any await.
   chrome.permissions
     .request({ origins: originsFor([checked.profiles.find((profile) => profile.id === id)]) })
@@ -420,6 +422,7 @@ form.addEventListener('submit', (event) => {
     .catch((error) => say($('#dialog-message'), `Could not save the profile: ${error.message}`, 'problem'))
     .finally(() => {
       submit.disabled = false;
+      submit.textContent = label;
     });
 });
 
