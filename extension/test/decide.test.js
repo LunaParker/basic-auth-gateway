@@ -74,3 +74,18 @@ test('a trailing dot and capitals name the same host', () => {
   assert.equal(decide(details({ url: 'https://www.dev.example.com./' }), [team], answered).action, 'cancel');
   assert.equal(decide(details({ url: 'https://WWW.dev.example.com./' }), [team], new Map()).host, 'www.dev.example.com');
 });
+
+test('a paused profile passes without falling back to a broader one', () => {
+  const paused = { ...site, paused: 'saving' };
+  assert.deepEqual(decide(details({ url: 'https://a.dev.example.com/' }), [team, paused], new Map()), {
+    action: 'pass',
+    reason: 'paused',
+    profile: paused,
+    host: 'a.dev.example.com',
+  });
+});
+
+test('a cross-site request to a paused profile passes as cross-site', () => {
+  const challenge = details({ initiator: 'https://evil.example.net', type: 'image', method: 'GET' });
+  assert.equal(decide(challenge, [{ ...team, paused: 'saving' }], new Map()).reason, 'cross-site');
+});

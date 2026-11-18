@@ -4,10 +4,13 @@ import { originPattern, parseRule, rulesOf } from './match.js';
 export const PRESET_FORMAT = 'basic-auth-gateway/preset@1';
 export const PROFILE_ID = /^[a-z0-9-]{1,64}$/;
 export const LIMITS = { fileBytes: 256 * 1024, profiles: 100, hosts: 200, username: 256, depth: 8 };
+// A paused profile answers nothing: its password is mid-save, or one stored earlier awaits the user's say-so.
+export const PAUSE = { saving: 'saving', confirmStored: 'confirm-stored' };
 
 export class PresetError extends Error {}
 
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
+const nextRev = (profile) => (profile.rev ?? 0) + 1;
 
 function findPasswordKey(value, path, depth = 0) {
   if (depth > LIMITS.depth) throw new PresetError('The preset is nested too deeply');
@@ -101,27 +104,35 @@ function hostsError(profiles) {
   }
 }
 
-export function addProfile(stored, input) {
+export function addProfile(stored, input, { paused = null } = {}) {
   const { profile, errors } = checkProfile(input);
   if (!profile) return { profiles: null, errors };
   if (stored.some((existing) => existing.id === profile.id)) {
     return { profiles: null, errors: { id: 'Another profile already uses this ID. Choose a different one, or edit that profile.' } };
   }
   const { hosts, ...rest } = profile;
-  const profiles = [...stored, { ...rest, presetHosts: [], extraHosts: hosts }];
+  const profiles = [...stored, { ...rest, presetHosts: [], extraHosts: hosts, rev: 1, paused }];
   const clash = hostsError(profiles);
   return clash ? { profiles: null, errors: { hosts: clash } } : { profiles, errors: {} };
 }
 
 // The ID never changes on edit; kept hosts stay where they were, new ones count as added.
-export function editProfile(stored, id, input) {
+export function editProfile(stored, id, input, { paused } = {}) {
   const existing = stored.find((profile) => profile.id === id);
   if (!existing) throw new Error(`No profile with the ID "${id}"`);
   const { profile, errors } = checkProfile({ ...input, id });
   if (!profile) return { profiles: null, errors };
   const presetHosts = existing.presetHosts.filter((rule) => profile.hosts.includes(rule));
   const extraHosts = profile.hosts.filter((rule) => !presetHosts.includes(rule));
-  const edited = { id, label: profile.label, username: profile.username, presetHosts, extraHosts };
+  const edited = {
+    id,
+    label: profile.label,
+    username: profile.username,
+    presetHosts,
+    extraHosts,
+    rev: nextRev(existing),
+    paused: paused === undefined ? (existing.paused ?? null) : paused,
+  };
   const profiles = stored.map((other) => (other.id === id ? edited : other));
   const clash = hostsError(profiles);
   return clash ? { profiles: null, errors: { hosts: clash } } : { profiles, errors: {} };
@@ -176,19 +187,42 @@ export function assertRulesUnique(profiles) {
   }
 }
 
-export function mergePreset(stored, incoming) {
+// Profiles new to this browser start paused when their ID is in `pausedIds`; existing ones keep their state.
+export function mergePreset(stored, incoming, { pausedIds = new Set() } = {}) {
   const result = stored.map((profile) => ({ ...profile, extraHosts: [...profile.extraHosts] }));
   for (const preset of incoming) {
     const existing = result.find((profile) => profile.id === preset.id);
     if (existing) {
-      Object.assign(existing, { label: preset.label, username: preset.username, presetHosts: preset.hosts });
-      existing.extraHosts = existing.extraHosts.filter((rule) => !preset.hosts.includes(rule));
+      Object.assign(existing, {
+        label: preset.label,
+        username: preset.username,
+        presetHosts: preset.hosts,
+        extraHosts: existing.extraHosts.filter((rule) => !preset.hosts.includes(rule)),
+        rev: nextRev(existing),
+        paused: existing.paused ?? null,
+      });
     } else {
-      result.push({ id: preset.id, label: preset.label, username: preset.username, presetHosts: preset.hosts, extraHosts: [] });
+      result.push({
+        id: preset.id,
+        label: preset.label,
+        username: preset.username,
+        presetHosts: preset.hosts,
+        extraHosts: [],
+        rev: 1,
+        paused: pausedIds.has(preset.id) ? PAUSE.confirmStored : null,
+      });
     }
   }
   assertRulesUnique(result);
   return result;
+}
+
+export function pauseProfile(profiles, id, reason) {
+  return profiles.map((profile) => (profile.id === id ? { ...profile, paused: reason, rev: nextRev(profile) } : profile));
+}
+
+export function resumeProfile(profiles, id) {
+  return profiles.map((profile) => (profile.id === id ? { ...profile, paused: null, rev: nextRev(profile) } : profile));
 }
 
 export function removeProfile(profiles, id) {

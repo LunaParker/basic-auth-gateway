@@ -31,6 +31,7 @@ export function decide(details, profiles, answered) {
   const profile = findProfile(profiles, host);
   if (!profile) return { action: 'pass', reason: 'no-profile' };
   if (!fromUser(details, profiles)) return { action: 'pass', reason: 'cross-site' };
+  if (profile.paused) return { action: 'pass', reason: 'paused', profile, host };
   if (answered.get(details.requestId)?.hosts.has(host)) return { action: 'cancel', profile, host };
   return { action: 'answer', profile, host };
 }

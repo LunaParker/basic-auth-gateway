@@ -5,6 +5,7 @@ export const CLEAR = { text: '', title: TITLE };
 const MESSAGES = {
   refused: (event) => `Password refused by ${event.host}`,
   'no-password': (event, label) => `No password set for ${label ?? event.profileId}`,
+  paused: (event, label) => `${label ?? event.profileId} is paused: open the options to finish`,
   'host-missing': () => 'Native host not installed',
   'host-forbidden': () => 'Native host does not allow this extension',
   'host-outdated': () => 'Native host needs updating',

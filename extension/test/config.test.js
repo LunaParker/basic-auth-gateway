@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
+  PAUSE,
   PRESET_FORMAT,
   PresetError,
   addProfile,
@@ -12,7 +13,9 @@ import {
   mergePreset,
   originsFor,
   originsToRelease,
+  pauseProfile,
   removeProfile,
+  resumeProfile,
   slugify,
   splitHosts,
   validatePreset,
@@ -78,7 +81,15 @@ test('re-import replaces preset hosts and keeps hosts the user added', () => {
   const before = [stored('team-dev', ['*.dev.example.com'], ['one.client.example'])];
   const incoming = validatePreset(preset([{ ...teamDev, hosts: ['*.stage.example.com'] }]));
   assert.deepEqual(mergePreset(before, incoming), [
-    { id: 'team-dev', label: 'Team DEV sites', username: 'reviewer', presetHosts: ['*.stage.example.com'], extraHosts: ['one.client.example'] },
+    {
+      id: 'team-dev',
+      label: 'Team DEV sites',
+      username: 'reviewer',
+      presetHosts: ['*.stage.example.com'],
+      extraHosts: ['one.client.example'],
+      rev: 1,
+      paused: null,
+    },
   ]);
   assert.deepEqual(before[0].presetHosts, ['*.dev.example.com'], 'the stored list is not mutated');
 });
@@ -146,7 +157,7 @@ test('adding a profile puts its hosts with the ones you added', () => {
   assert.deepEqual(errors, {});
   assert.deepEqual(profiles, [
     before[0],
-    { id: 'work', label: 'Work', username: 'me', presetHosts: [], extraHosts: ['*.work.example'] },
+    { id: 'work', label: 'Work', username: 'me', presetHosts: [], extraHosts: ['*.work.example'], rev: 1, paused: null },
   ]);
   assert.equal(before.length, 1, 'the stored list is not mutated');
   assert.match(addProfile(before, { ...work, id: 'a' }).errors.id, /already uses this ID/);
@@ -172,6 +183,8 @@ test('editing a profile keeps preset hosts apart from the ones you added', () =>
     username: 'new',
     presetHosts: ['staging.example.org'],
     extraHosts: ['two.example.net', 'one.example.net'],
+    rev: 1,
+    paused: null,
   });
   assert.deepEqual(profiles[1], before[1]);
   assert.deepEqual(before[0].presetHosts, ['*.dev.example.com', 'staging.example.org'], 'the stored list is not mutated');
@@ -232,4 +245,39 @@ test('deeply nested input is refused without walking all of it', () => {
     () => validatePreset({ ...preset([teamDev]), extra: deep }),
     (error) => error instanceof PresetError && error.message === 'The preset is nested too deeply',
   );
+});
+
+test('every change to a profile raises its revision', () => {
+  const before = [{ ...stored('team-dev', ['*.dev.example.com']), rev: 4, paused: null }];
+  assert.equal(editProfile(before, 'team-dev', { label: 'T', username: 'u', hosts: ['*.dev.example.com'] }).profiles[0].rev, 5);
+  assert.equal(mergePreset(before, validatePreset(preset([teamDev])))[0].rev, 5);
+  assert.equal(pauseProfile(before, 'team-dev', PAUSE.saving)[0].rev, 5);
+  assert.equal(resumeProfile(before, 'team-dev')[0].rev, 5);
+  assert.equal(addProfile([], work).profiles[0].rev, 1);
+});
+
+test('pausing and resuming touch only the named profile', () => {
+  const before = [stored('a', ['a.example.com']), stored('b', ['b.example.com'])];
+  const paused = pauseProfile(before, 'a', PAUSE.confirmStored);
+  assert.equal(paused[0].paused, 'confirm-stored');
+  assert.equal(paused[1], before[1]);
+  assert.equal(before[0].paused, undefined, 'the stored list is not mutated');
+  assert.equal(resumeProfile(paused, 'a')[0].paused, null);
+});
+
+test('new profiles can start paused; an edit keeps a pause unless told otherwise', () => {
+  assert.equal(addProfile([], work, { paused: PAUSE.confirmStored }).profiles[0].paused, 'confirm-stored');
+  const before = [{ ...stored('team-dev', ['*.dev.example.com']), paused: PAUSE.confirmStored }];
+  const input = { label: 'T', username: 'u', hosts: ['*.dev.example.com', 'more.example.org'] };
+  assert.equal(editProfile(before, 'team-dev', input).profiles[0].paused, 'confirm-stored');
+  assert.equal(editProfile(before, 'team-dev', input, { paused: PAUSE.saving }).profiles[0].paused, 'saving');
+  const incoming = validatePreset(preset([teamDev, { ...teamDev, id: 'fresh', hosts: ['fresh.example.org'] }]));
+  const merged = mergePreset(before, incoming, { pausedIds: new Set(['fresh']) });
+  assert.deepEqual(merged.map((profile) => [profile.id, profile.paused]), [['team-dev', 'confirm-stored'], ['fresh', 'confirm-stored']]);
+  assert.equal(mergePreset([], incoming)[1].paused, null);
+});
+
+test('neither the revision nor a pause is exported', () => {
+  const file = exportPreset([{ ...stored('a', ['a.example.com']), rev: 3, paused: PAUSE.saving }]);
+  assert.deepEqual(Object.keys(file.profiles[0]).sort(), ['hosts', 'id', 'label', 'username']);
 });
