@@ -3,22 +3,24 @@ import { originPattern, parseRule, rulesOf } from './match.js';
 
 export const PRESET_FORMAT = 'basic-auth-gateway/preset@1';
 export const PROFILE_ID = /^[a-z0-9-]{1,64}$/;
+export const LIMITS = { fileBytes: 256 * 1024, profiles: 100, hosts: 200, username: 256, depth: 8 };
 
 export class PresetError extends Error {}
 
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-function findPasswordKey(value, path) {
+function findPasswordKey(value, path, depth = 0) {
+  if (depth > LIMITS.depth) throw new PresetError('The preset is nested too deeply');
   if (Array.isArray(value)) {
     for (const [index, item] of value.entries()) {
-      const hit = findPasswordKey(item, `${path}[${index}]`);
+      const hit = findPasswordKey(item, `${path}[${index}]`, depth + 1);
       if (hit) return hit;
     }
   } else if (isObject(value)) {
     for (const [key, item] of Object.entries(value)) {
       const here = path ? `${path}.${key}` : key;
       if (key.toLowerCase() === 'password') return here;
-      const hit = findPasswordKey(item, here);
+      const hit = findPasswordKey(item, here, depth + 1);
       if (hit) return hit;
     }
   }
@@ -26,8 +28,8 @@ function findPasswordKey(value, path) {
 }
 
 function rejectUnknownKeys(object, allowed, where) {
-  const unknown = Object.keys(object).find((key) => !allowed.includes(key));
-  if (unknown) throw new PresetError(`${where} has an unknown key "${unknown}"`);
+  const unknown = Object.keys(object).filter((key) => !allowed.includes(key));
+  if (unknown.length) throw new PresetError(`${where} has an unknown key "${unknown[0]}"`);
 }
 
 export function validatePreset(data) {
@@ -37,6 +39,7 @@ export function validatePreset(data) {
   rejectUnknownKeys(data, ['format', 'profiles'], 'The preset');
   if (data.format !== PRESET_FORMAT) throw new PresetError(`Unsupported format: expected "${PRESET_FORMAT}"`);
   if (!Array.isArray(data.profiles) || data.profiles.length === 0) throw new PresetError('The preset has no profiles');
+  if (data.profiles.length > LIMITS.profiles) throw new PresetError(`The preset has more than ${LIMITS.profiles} profiles`);
   const ids = new Set();
   const owners = new Map();
   return data.profiles.map((profile, index) => {
@@ -67,17 +70,18 @@ export function checkProfile({ id, label, username, hosts }, name = () => '') {
   if (typeof label !== 'string' || !label.trim() || label.trim().length > 100) {
     errors.label = lead('label', 'must be 1–100 characters');
   }
-  if (typeof username !== 'string' || !username || username.includes(':')) {
-    errors.username = lead('username', 'must be non-empty and contain no ":"');
+  if (typeof username !== 'string' || !username || username.length > LIMITS.username || username.includes(':')) {
+    errors.username = lead('username', `must be 1–${LIMITS.username} characters and contain no ":"`);
   }
-  const rules = [];
+  const rules = new Set();
   if (!Array.isArray(hosts) || hosts.length === 0) {
     errors.hosts = lead('hosts', 'must list at least one host');
+  } else if (hosts.length > LIMITS.hosts) {
+    errors.hosts = lead('hosts', `must list at most ${LIMITS.hosts} hosts`);
   } else {
     for (const raw of hosts) {
       try {
-        const { rule } = parseRule(raw);
-        if (!rules.includes(rule)) rules.push(rule);
+        rules.add(parseRule(raw).rule);
       } catch (error) {
         errors.hosts = name('hosts') ? `${name('hosts')}: ${error.message}` : error.message;
         break;
@@ -85,7 +89,7 @@ export function checkProfile({ id, label, username, hosts }, name = () => '') {
     }
   }
   if (Object.keys(errors).length) return { profile: null, errors };
-  return { profile: { id, label: label.trim(), username, hosts: rules }, errors };
+  return { profile: { id, label: label.trim(), username, hosts: [...rules] }, errors };
 }
 
 function hostsError(profiles) {

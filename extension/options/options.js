@@ -4,6 +4,7 @@ import {
   describeImport,
   editProfile,
   exportPreset,
+  LIMITS,
   mergePreset,
   originsFor,
   originsToRelease,
@@ -277,6 +278,10 @@ $('#preset-file').addEventListener('change', async (event) => {
   $('#preset-preview').hidden = true;
   const [file] = event.target.files;
   if (!file) return;
+  if (file.size > LIMITS.fileBytes) {
+    say(message, 'The file is over 256 KiB, too large for a preset.', 'problem');
+    return;
+  }
   try {
     const incoming = validatePreset(JSON.parse(await file.text()));
     const stored = await state.profiles();

@@ -202,3 +202,34 @@ test('an import preview counts every host a profile already covers', () => {
   assert.deepEqual([changed.added, changed.dropped, changed.userChanged], [['more.example.org'], ['*.example.com'], true]);
   assert.deepEqual([fresh.isNew, fresh.added], [true, ['new.example.org']]);
 });
+
+test('every unknown key is refused, including an empty one and prototype names', () => {
+  const top = (extra) => JSON.parse(`{${extra},"format":"${PRESET_FORMAT}","profiles":[${JSON.stringify(teamDev)}]}`);
+  const inProfile = (extra) =>
+    JSON.parse(`{"format":"${PRESET_FORMAT}","profiles":[{${extra},"id":"t","label":"T","username":"u","hosts":["a.example.com"]}]}`);
+  for (const extra of ['"":"x"', '"":"x","__proto__":{"polluted":true}', '"__proto__":{"polluted":true}', '"constructor":{"prototype":{"polluted":true}}']) {
+    assert.throws(() => validatePreset(top(extra)), (error) => error instanceof PresetError && /unknown key/.test(error.message), extra);
+    assert.throws(() => validatePreset(inProfile(extra)), (error) => error instanceof PresetError && /unknown key/.test(error.message), extra);
+  }
+  assert.equal({}.polluted, undefined);
+});
+
+test('presets and profiles have size limits', () => {
+  const many = (count, make) => Array.from({ length: count }, (_, index) => make(index));
+  const numbered = (index) => ({ ...teamDev, id: `p${index}`, hosts: [`h${index}.example.com`] });
+  assert.throws(() => validatePreset(preset(many(101, numbered))), /more than 100 profiles/);
+  assert.equal(validatePreset(preset(many(100, numbered))).length, 100);
+  assert.match(checkProfile({ ...work, username: 'u'.repeat(257) }).errors.username, /1–256 characters/);
+  assert.deepEqual(checkProfile({ ...work, username: 'u'.repeat(256) }).errors, {});
+  assert.match(checkProfile({ ...work, hosts: many(201, (index) => `h${index}.example.com`) }).errors.hosts, /at most 200 hosts/);
+  assert.deepEqual(checkProfile({ ...work, hosts: many(200, (index) => `h${index}.example.com`) }).errors, {});
+});
+
+test('deeply nested input is refused without walking all of it', () => {
+  let deep = 'x';
+  for (let index = 0; index < 12_000; index += 1) deep = [deep];
+  assert.throws(
+    () => validatePreset({ ...preset([teamDev]), extra: deep }),
+    (error) => error instanceof PresetError && error.message === 'The preset is nested too deeply',
+  );
+});
