@@ -208,6 +208,23 @@ test('an import starts new profiles paused when a password may be stored under t
   assert.deepEqual(stored().map((profile) => [profile.id, profile.paused]), [['team', null], ['orphan', 'confirm-stored'], ['clean', null], ['unknown', 'confirm-stored']]);
 });
 
+test('an import keeps a save that lands during its look-ups', async () => {
+  const incoming = preset([{ id: 'fresh', label: 'Fresh', username: 'f', hosts: ['new.example.com'] }]);
+  const newer = { ...team, extraHosts: ['a.example.com'], rev: 3 };
+  let landed = false;
+  const fake = fakes({
+    async has() {
+      if (!landed) await fake.deps.state.saveProfiles([newer]);
+      landed = true;
+      return false;
+    },
+  });
+  const outcome = await importPreset(incoming, [], { ...fake.deps, known: [team] });
+  assert.deepEqual(outcome, { imported: true, paused: [], unreleased: [] });
+  assert.deepEqual(fake.stored()[0], newer, 'the newer save keeps its hosts and its rev');
+  assert.deepEqual(fake.stored().map((profile) => profile.id), ['team', 'fresh']);
+});
+
 test('a failed import gives back what it was granted that stored profiles do not need', async () => {
   const incoming = preset([{ id: 'fresh', label: 'Fresh', username: 'f', hosts: ['new.example.com'] }]);
   const { deps, calls } = fakes({ failSave: () => true });

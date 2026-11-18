@@ -94,14 +94,17 @@ export async function saveProfile(job, { state, host, permissions, abandoned = (
   return outcome;
 }
 
+const newIds = (incoming, stored) => incoming.map((profile) => profile.id).filter((id) => !stored.some((profile) => profile.id === id));
+
 // Profiles new to this browser start paused when a password may already be stored under their ID.
+// It merges into profiles read after the look-ups, so a save made meanwhile survives.
 export async function importPreset(incoming, origins, { state, host, permissions, known }) {
   let current = known;
   try {
     current = await state.profiles();
-    const fresh = incoming.map((profile) => profile.id).filter((id) => !current.some((profile) => profile.id === id));
-    const found = await storedCredentials(host, fresh);
-    const pausedIds = new Set(fresh.filter((id) => found.get(id) !== false));
+    const found = await storedCredentials(host, newIds(incoming, current));
+    current = await state.profiles();
+    const pausedIds = new Set(newIds(incoming, current).filter((id) => found.get(id) !== false));
     const merged = mergePreset(current, incoming, { pausedIds });
     await state.saveProfiles(merged);
     return { imported: true, paused: [...pausedIds], unreleased: await release(permissions, originsToRelease(current, merged)) };
