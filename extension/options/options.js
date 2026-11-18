@@ -141,9 +141,11 @@ async function renderProfile(profile, profiles, refusal, hostOk) {
     const use = $('.use-stored', paused);
     use.hidden = !(profile.paused === PAUSE.confirmStored && isSet === true);
     use.addEventListener('click', async () => {
+      use.disabled = true;
       try {
-        await useStoredPassword(profile.id, { state });
+        await useStoredPassword(profile.id, profile.rev ?? 0, { state });
       } catch (error) {
+        use.disabled = false;
         say(message, `Could not resume the profile: ${error.message}`, 'problem');
         return;
       }

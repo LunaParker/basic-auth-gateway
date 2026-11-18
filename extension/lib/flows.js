@@ -40,8 +40,14 @@ export async function setPassword(id, password, { state, host }) {
   await state.forgetRefusal(id).catch(() => {});
 }
 
-export async function useStoredPassword(id, { state }) {
-  await state.saveProfiles(resumeProfile(await state.profiles(), id));
+// Resumes only a profile still awaiting the user's say-so, at the revision the card showed.
+export async function useStoredPassword(id, rev, { state }) {
+  const profiles = await state.profiles();
+  const profile = profiles.find((candidate) => candidate.id === id);
+  if (profile?.paused !== PAUSE.confirmStored || (profile.rev ?? 0) !== rev) {
+    throw new Error('This profile changed in another tab. Reload the page to see it.');
+  }
+  await state.saveProfiles(resumeProfile(profiles, id));
 }
 
 // undefined keeps an edited profile's current pause.

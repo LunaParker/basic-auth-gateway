@@ -168,8 +168,24 @@ test('setting a password on the card resumes a paused profile', async () => {
 
 test('using the stored password resumes the profile', async () => {
   const { deps, stored } = fakes({ profiles: [{ ...team, paused: PAUSE.confirmStored }] });
-  await useStoredPassword('team', deps);
+  await useStoredPassword('team', 1, deps);
   assert.deepEqual([stored()[0].paused, stored()[0].rev], [null, 2]);
+});
+
+const changedElsewhere = { message: 'This profile changed in another tab. Reload the page to see it.' };
+
+test('using the stored password leaves a profile paused mid-save alone', async () => {
+  const { deps, calls, stored } = fakes({ profiles: [{ ...team, paused: PAUSE.saving }] });
+  await assert.rejects(useStoredPassword('team', 1, deps), changedElsewhere);
+  assert.equal(stored()[0].paused, 'saving');
+  assert.equal(calls.saves, 0);
+});
+
+test('using the stored password leaves a profile changed since the card showed it alone', async () => {
+  const { deps, calls, stored } = fakes({ profiles: [{ ...team, paused: PAUSE.confirmStored, rev: 2 }] });
+  await assert.rejects(useStoredPassword('team', 1, deps), changedElsewhere);
+  assert.deepEqual([stored()[0].paused, stored()[0].rev], ['confirm-stored', 2]);
+  assert.equal(calls.saves, 0);
 });
 
 const preset = (profiles) => validatePreset({ format: 'basic-auth-gateway/preset@1', profiles });
