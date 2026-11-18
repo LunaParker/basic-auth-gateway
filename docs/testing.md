@@ -51,13 +51,15 @@ Open `https://httpbin.org/digest-auth/auth/user/passwd` in a new window.
 
 ## 8. Other sites can't use the login on their own
 
-Restart the browser. Open `https://example.com`, open its DevTools console, and run:
+Restart the browser. Chrome shows the extension a page's request only when the extension has access to the page's site too, so first give it access to example.com: on the options page, open DevTools and run `document.body.onclick = () => chrome.permissions.request({ origins: ['https://example.com/*'] })`, click the page and allow the access. No profile covers example.com, so step 11's restart removes this access again.
+
+Then open `https://example.com`, open its DevTools console, and run:
 
 ```js
 fetch('https://httpbin.org/basic-auth/user/passwd', { mode: 'no-cors', credentials: 'include' })
 ```
 
-- Expected: the Network panel shows the request as 401, and no prompt appears.
+- Expected: the Network panel shows the request ending 401, with no password sent. The browser may show its own login prompt; cancel it if it does.
 - Then run `location.href = 'https://httpbin.org/basic-auth/user/passwd'`. It counts as following a link, so the page opens with `"authenticated": true`.
 
 ## 9. Does the browser reuse an accepted login for other sites?
@@ -79,9 +81,9 @@ Straight after step 8, go back to `https://example.com` and run the same `fetch`
 
 - Expected: the preview says a password is already stored under this ID. After the import the card shows **Paused** and **Use stored password**, and `https://postman-echo.com/basic-auth` gets the browser's prompt with the badge reading "Postman Echo is paused". Choose **Use stored password**, then open the URL in a new window: it shows `"authenticated": true`. Remove the profile afterwards.
 
-**A password that fails to save.** Run `basic-auth-gateway uninstall` (without `--purge`). Edit the httpbin profile, type `passwd` as its password and save.
+**A password that fails to save.** Run `basic-auth-gateway uninstall` (without `--purge`). Edit the httpbin profile, type `passwd` as its password and save. Then quit the browser completely and start it again, so the httpbin login it accepted in steps 8 and 9 is gone.
 
-- Expected: the card says the profile is paused because the password was not saved, and the httpbin URL from step 1 gets the browser's prompt. Run `basic-auth-gateway install`, reload the options page and save `passwd` on the card: the pause clears and step 1 works again.
+- Expected: the card says the profile is paused because the last save didn't finish, and the httpbin URL from step 1 gets the browser's prompt; cancel it without typing a login. Run `basic-auth-gateway install`, reload the options page and save `passwd` on the card: the pause clears and step 1 works again.
 
 ## 11. Leftover host access goes at the next start
 
