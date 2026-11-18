@@ -179,7 +179,7 @@ async function renderProfile(profile, profiles, refusal, hostOk) {
     } catch (error) {
       const text = error instanceof HostError
         ? `Could not save the password: ${problem(error)}`
-        : `The password was saved, but the profile could not resume: ${clause(error.message)}. Reload the page.`;
+        : `The password was saved, but the profile could not resume: ${clause(error.message)}. Save the password again to finish.`;
       say(formMessage, text, 'problem');
       return;
     }
