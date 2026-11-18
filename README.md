@@ -46,7 +46,7 @@ The extension's ID is always `cedpamncfemimokbhhadbhnelggebcdn`, which is the ID
 
 A profile's **Edit** button changes its name, username and hosts; its ID stays fixed because the password is stored under it. **Export** and **Export all** download profiles as a preset file, without any password.
 
-A profile is **paused** while a password typed in the dialog is being saved, if that save fails, or when it is new to this browser but a password is already stored under its ID on this computer (left by an earlier profile, a reinstall or another browser). A paused profile answers nothing until you set its password, or choose **Use stored password** on its card.
+A profile is **paused** while a password typed in the dialog is being saved, if that save fails, or when it is new to this browser but a password is already stored under its ID on this computer (left by an earlier profile, a reinstall or another browser). A new profile also starts paused when the credential store can't be checked. A paused profile answers nothing until you set its password, or choose **Use stored password** on its card.
 
 From a terminal instead, run `set` through the installed copy so the macOS Keychain trusts the binary the browser starts:
 
@@ -77,7 +77,7 @@ On Windows the installed copy is `%LOCALAPPDATA%\Programs\basic-auth-gateway\bas
 - `*.example.com` covers `example.com` and every subdomain at any depth. Anything else is one exact hostname. Use the punycode (`xn--`) form for international names.
 - Import refuses `*`, single-label wildcards such as `*.ca`, unknown keys, a rule claimed by two profiles, and any key named `password`. Presets never carry secrets.
 - Importing again replaces a profile's preset hosts and keeps the hosts you added yourself, in the Add or Edit dialog. Profiles missing from the file are kept.
-- A new profile whose ID already has a password stored on this computer starts paused; the preview says so.
+- A new profile starts paused when its ID already has a password stored on this computer, or when the credential store can't be checked. The preview says so.
 - A preset file is at most 256 KiB, with at most 100 profiles, 200 hosts per profile and a 256-character username.
 - The Add and Edit dialog applies the same rules as import, and refuses an ID that another profile already uses.
 - **Wildcard only the domains your team runs.** Add hosts on domains someone else operates one at a time: a wildcard there would send the shared password to servers you don't control.
@@ -94,6 +94,7 @@ The icon shows nothing while things work. A `!` means the last challenge failed,
 | No password set for *profile* | Set one on the options page. |
 | Native host not installed | Run `basic-auth-gateway install`. |
 | Native host does not allow this extension | Reinstall the host; a fork passes `--extension-id`. |
+| Native host needs updating | Install the host release that matches the extension. |
 | Native host timed out | On macOS, look for a Keychain prompt and choose Always Allow. |
 | *Profile* is paused | Open the options page and set its password, or use the one already stored. |
 
@@ -103,9 +104,9 @@ When the host can't answer, the browser shows its normal login prompt, so nothin
 
 - The password never reaches web pages: the extension has no content scripts and answers inside its service worker. It keeps no copy; the browser caches an accepted login per site for the session.
 - Host permissions cover only your profiles' hosts, only over https. Access left over from a failed import or edit is removed when the browser next starts.
-- Only Basic challenges are answered: proxy challenges never are, and Digest, NTLM and Negotiate get the browser's prompt. Each host in a request is answered at most once, even if the extension's background worker restarts in between.
+- Only Basic challenges are answered: proxy challenges never are, and Digest, NTLM and Negotiate get the browser's prompt. Each host in a request is answered at most once, even if the extension's background worker restarts in between. A request still open after an hour counts as new.
 - Requests other sites start on their own (a script's fetch, an image, a frame, a form post) get no password, so a page you visit can't quietly use your login on a covered site. It can still send you to one with a top-level link, as any link can, so a DEV site's GET endpoints that change things stay reachable that way. Once the browser has accepted a login for a site, it may send it again without asking the extension: Chrome reuses an accepted login for that site's later requests, including ones other sites start, until you quit the browser.
-- A profile whose stored password might reach hosts you didn't intend stays paused until you choose: after a failed save, or when its ID already had a password stored.
+- A profile whose stored password might reach hosts you didn't intend stays paused until you choose: after a failed save, or when its ID already had a password stored. A new profile also starts paused when the credential store can't be checked.
 - Only this extension's ID can start the native host. It writes protocol messages to stdout and never logs the password.
 - **macOS:** the Keychain item's access list trusts only the host binary that created it, so other programs, `security` in a shell included, get a prompt instead of reading the item directly. This guards against casual reading, not against malware running as you: any program running as you can launch the installed host and ask it for the password, or edit the unpacked extension. Choose Always Allow only right after you installed a new build yourself; a prompt at any other time is one to refuse. Reinstalling the same build doesn't ask.
 - **Windows:** Credential Manager has no per-app protection at all, so any program running as you can read the credential.
