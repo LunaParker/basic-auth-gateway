@@ -1,4 +1,5 @@
-// Native host client: one sendNativeMessage per call, raced against a timeout.
+// Native host client: one sendNativeMessage per call, raced against a timeout. Nothing but hello
+// reaches a host until one hello in this context has matched the protocol.
 export const HOST_NAME = 'dev.lunaparker.basic_auth_gateway';
 export const PROTOCOL = 1;
 export const TIMEOUT_MS = 60_000;
@@ -18,6 +19,9 @@ export function classifyError(error) {
 }
 
 export function createHostClient({ send, timeoutMs = TIMEOUT_MS, setTimer = setTimeout, clearTimer = clearTimeout }) {
+  let verified = null;
+  let checking = null;
+
   function call(message) {
     return new Promise((resolve, reject) => {
       const timer = setTimer(() => reject(new HostError('timeout')), timeoutMs);
@@ -42,9 +46,27 @@ export function createHostClient({ send, timeoutMs = TIMEOUT_MS, setTimer = setT
     return reply;
   }
 
+  async function hello() {
+    verified = null;
+    const reply = await expectOk({ op: 'hello' });
+    if (reply.protocol !== PROTOCOL) throw new HostError('host-outdated');
+    verified = reply;
+    return reply;
+  }
+
+  // Only a matching hello is remembered, so a host installed later is picked up without a reload.
+  async function ready() {
+    if (verified) return verified;
+    checking ??= hello().finally(() => {
+      checking = null;
+    });
+    return checking;
+  }
+
   async function getPassword(profileId) {
     let reply;
     try {
+      await ready();
       reply = await call({ op: 'get', profile: profileId });
     } catch (error) {
       return { ok: false, reason: error.kind ?? 'host-error' };
@@ -54,20 +76,21 @@ export function createHostClient({ send, timeoutMs = TIMEOUT_MS, setTimer = setT
     return { ok: false, reason: 'host-error' };
   }
 
-  async function hello() {
-    const reply = await expectOk({ op: 'hello' });
-    if (reply.protocol !== PROTOCOL) throw new HostError('host-outdated');
-    return reply;
-  }
-
   return {
     getPassword,
     hello,
-    has: async (profileId) => (await expectOk({ op: 'has', profile: profileId })).set === true,
-    setPassword: async (profileId, password) => {
+    async has(profileId) {
+      await ready();
+      const reply = await expectOk({ op: 'has', profile: profileId });
+      if (typeof reply.set !== 'boolean') throw new HostError('host-error', 'The host gave no answer');
+      return reply.set;
+    },
+    async setPassword(profileId, password) {
+      await ready();
       await expectOk({ op: 'set', profile: profileId, password });
     },
-    deletePassword: async (profileId) => {
+    async deletePassword(profileId) {
+      await ready();
       await expectOk({ op: 'delete', profile: profileId });
     },
   };
