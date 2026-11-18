@@ -170,21 +170,6 @@ export function mergePreset(stored, incoming) {
   return result;
 }
 
-export function addExtraHost(profiles, id, raw) {
-  const { rule } = parseRule(raw);
-  const result = profiles.map((profile) =>
-    profile.id !== id || rulesOf(profile).includes(rule) ? profile : { ...profile, extraHosts: [...profile.extraHosts, rule] },
-  );
-  assertRulesUnique(result);
-  return { profiles: result, rule };
-}
-
-export function removeExtraHost(profiles, id, rule) {
-  return profiles.map((profile) =>
-    profile.id === id ? { ...profile, extraHosts: profile.extraHosts.filter((r) => r !== rule) } : profile,
-  );
-}
-
 export function removeProfile(profiles, id) {
   return profiles.filter((profile) => profile.id !== id);
 }

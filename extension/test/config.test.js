@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 import {
   PRESET_FORMAT,
   PresetError,
-  addExtraHost,
   addProfile,
   checkProfile,
   editProfile,
@@ -12,7 +11,6 @@ import {
   mergePreset,
   originsFor,
   originsToRelease,
-  removeExtraHost,
   removeProfile,
   slugify,
   splitHosts,
@@ -97,17 +95,6 @@ test('an added host that the new preset covers moves to the preset list', () => 
 
 test('a rule cannot belong to two profiles', () => {
   assert.throws(() => mergePreset([stored('other', [], ['staging.example.org'])], validatePreset(preset([teamDev]))), PresetError);
-  assert.throws(() => addExtraHost([stored('a', ['x.example.com']), stored('b', [])], 'b', 'X.example.com'), PresetError);
-});
-
-test('adding and removing extra hosts', () => {
-  const profiles = [stored('a', ['*.example.com'])];
-  const { profiles: added, rule } = addExtraHost(profiles, 'a', ' Site.Client.Example ');
-  assert.equal(rule, 'site.client.example');
-  assert.deepEqual(added[0].extraHosts, ['site.client.example']);
-  assert.deepEqual(addExtraHost(added, 'a', 'site.client.example').profiles, added);
-  assert.throws(() => addExtraHost(profiles, 'a', '*.ca'));
-  assert.deepEqual(removeExtraHost(added, 'a', 'site.client.example')[0].extraHosts, []);
 });
 
 test('origins to request and to release', () => {

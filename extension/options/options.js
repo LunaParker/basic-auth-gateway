@@ -1,15 +1,18 @@
-// Options page: import presets and manage hosts and passwords. Passwords go straight to the native host.
+// Options page: add, edit, import and export profiles, and set passwords. Passwords go straight to the native host.
 import {
-  addExtraHost,
+  addProfile,
+  editProfile,
+  exportPreset,
   mergePreset,
   originsFor,
   originsToRelease,
-  removeExtraHost,
   removeProfile,
+  slugify,
+  splitHosts,
   validatePreset,
 } from '../lib/config.js';
 import { createHostClient } from '../lib/host.js';
-import { originPattern, parseRule } from '../lib/match.js';
+import { rulesOf } from '../lib/match.js';
 import { createState } from '../lib/state.js';
 
 const host = createHostClient({ send: (name, message) => chrome.runtime.sendNativeMessage(name, message) });
@@ -27,6 +30,7 @@ const STORES = { 'macos-keychain': 'macOS Keychain', 'windows-credential-manager
 
 let pendingImport = null;
 let flash = null; // a message for one profile that must survive the next re-render
+let currentProfiles = [];
 
 function say(element, text, tone = 'info') {
   element.textContent = text;
@@ -65,33 +69,30 @@ async function passwordState(profileId, hostOk) {
   }
 }
 
-function hostItem(rule, onRemove) {
-  const item = el('li');
-  item.append(document.createTextNode(rule));
-  if (onRemove) {
-    const button = el('button', 'link', 'Remove');
-    button.type = 'button';
-    button.setAttribute('aria-label', `Remove ${rule}`);
-    button.addEventListener('click', onRemove);
-    item.append(button);
-  }
-  return item;
-}
-
 async function releaseOrigins(before, after) {
   const origins = originsToRelease(before, after);
   if (origins.length) await chrome.permissions.remove({ origins });
 }
 
-async function removeHost(profiles, id, rule, message) {
-  try {
-    const next = removeExtraHost(profiles, id, rule);
-    await state.saveProfiles(next);
-    await releaseOrigins(profiles, next);
-    await render();
-  } catch (error) {
-    say(message, `Could not remove ${rule}: ${error.message}`, 'problem');
-  }
+function download(filename, data) {
+  const url = URL.createObjectURL(new Blob([`${JSON.stringify(data, null, 2)}\n`], { type: 'application/json' }));
+  const link = el('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function showHosts(card, profile) {
+  const hostList = (selector, rules) => {
+    const list = $(selector, card);
+    list.append(...rules.map((rule) => el('li', '', rule)));
+    list.hidden = rules.length === 0;
+    list.previousElementSibling.hidden = rules.length === 0;
+  };
+  hostList('.preset-hosts', profile.presetHosts);
+  hostList('.extra-hosts', profile.extraHosts);
+  if (!profile.presetHosts.length) $('.extra-label', card).textContent = 'Hosts';
 }
 
 async function renderProfile(profile, profiles, refusal, hostOk) {
@@ -121,9 +122,7 @@ async function renderProfile(profile, profiles, refusal, hostOk) {
   const formMessage = $('.form-message', card);
   if (flash?.profileId === profile.id) say(formMessage, flash.text, flash.tone);
 
-  $('.preset-hosts', card).append(...profile.presetHosts.map((rule) => hostItem(rule)));
-  const extras = profile.extraHosts.map((rule) => hostItem(rule, () => removeHost(profiles, profile.id, rule, formMessage)));
-  $('.extra-hosts', card).append(...(extras.length ? extras : [el('li', 'empty-item', 'None yet')]));
+  showHosts(card, profile);
 
   $('.password-form', card).addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -146,29 +145,11 @@ async function renderProfile(profile, profiles, refusal, hostOk) {
     }
   });
 
-  $('.host-form', card).addEventListener('submit', (event) => {
-    event.preventDefault();
-    let next;
-    try {
-      next = addExtraHost(profiles, profile.id, $('.host-input', card).value);
-    } catch (error) {
-      say(formMessage, error.message, 'problem');
-      return;
-    }
-    if (profile.presetHosts.includes(next.rule) || profile.extraHosts.includes(next.rule)) {
-      say(formMessage, `${next.rule} is already covered by this profile.`, 'problem');
-      return;
-    }
-    // permissions.request needs the click's user gesture, so it runs before any await.
-    chrome.permissions
-      .request({ origins: [originPattern(parseRule(next.rule))] })
-      .then(async (granted) => {
-        if (!granted) return say(formMessage, `Access to ${next.rule} was not granted, so it was not added.`, 'problem');
-        await state.saveProfiles(next.profiles);
-        flash = { profileId: profile.id, text: `Added ${next.rule}.`, tone: 'ok', focus: '.host-input' };
-        await render();
-      })
-      .catch((error) => say(formMessage, error.message, 'problem'));
+  $('.edit-profile', card).addEventListener('click', (event) => openDialog(profile, event.currentTarget));
+  $('.export-profile', card).addEventListener('click', () => {
+    const filename = `${profile.id}.preset.json`;
+    download(filename, exportPreset([profile]));
+    say(formMessage, `Exported ${filename}. It has no password.`, 'ok');
   });
 
   const remove = $('.remove-profile', card);
@@ -204,6 +185,8 @@ async function renderProfile(profile, profiles, refusal, hostOk) {
 
 async function render() {
   const [profiles, refusals, hostOk] = await Promise.all([state.profiles(), state.refusals(), checkHost()]);
+  currentProfiles = profiles;
+  $('#export-all').disabled = profiles.length === 0;
   const cards = await Promise.all(profiles.map((profile) => renderProfile(profile, profiles, refusals[profile.id], hostOk)));
   $('#profiles').replaceChildren(...cards);
   $('#no-profiles').hidden = profiles.length > 0;
@@ -269,6 +252,12 @@ function showPreview(incoming, stored) {
   $('#preset-preview').hidden = false;
 }
 
+$('#import-preset').addEventListener('click', () => {
+  const input = $('#preset-file');
+  input.value = '';
+  input.click();
+});
+
 $('#preset-file').addEventListener('change', async (event) => {
   const message = $('#import-message');
   say(message, '');
@@ -310,6 +299,131 @@ $('#preset-import').addEventListener('click', () => {
 $('#preset-cancel').addEventListener('click', () => {
   resetImport();
   say($('#import-message'), '');
+});
+
+$('#export-all').addEventListener('click', () => {
+  const filename = 'basic-auth-gateway.preset.json';
+  download(filename, exportPreset(currentProfiles));
+  say($('#import-message'), `Exported ${filename}. It has no passwords.`, 'ok');
+});
+
+// The add and edit dialog. Field order matches the form, so the first error gets focus.
+const dialog = $('#profile-dialog');
+const form = $('#profile-form');
+const fields = { label: $('#pf-label'), id: $('#pf-id'), username: $('#pf-username'), hosts: $('#pf-hosts') };
+const passwordField = $('#pf-password');
+const submit = $('#dialog-submit');
+let editing = null;
+let idFollowsName = true;
+let opener = null;
+
+function showErrors(errors = {}) {
+  let first = null;
+  for (const [field, input] of Object.entries(fields)) {
+    $(`#pf-${field}-error`).textContent = errors[field] ?? '';
+    if (errors[field]) {
+      input.setAttribute('aria-invalid', 'true');
+      first ??= input;
+    } else {
+      input.removeAttribute('aria-invalid');
+    }
+  }
+  first?.focus();
+}
+
+function openDialog(profile, from) {
+  editing = profile?.id ?? null;
+  opener = from;
+  form.reset();
+  showErrors();
+  say($('#dialog-message'), '');
+  $('#dialog-title').textContent = profile ? 'Edit profile' : 'Add a profile';
+  submit.textContent = profile ? 'Save changes' : 'Add profile';
+  fields.id.readOnly = Boolean(profile);
+  $('#pf-id-help').textContent = profile
+    ? "The ID can't change: the password is stored under it."
+    : 'Lowercase letters, digits and hyphens. It follows the name until you edit it.';
+  $('#pf-password-help').textContent = profile
+    ? 'Leave blank to keep the current password.'
+    : "Optional. It goes straight to your system's credential store, never into the extension.";
+  if (profile) {
+    fields.label.value = profile.label;
+    fields.id.value = profile.id;
+    fields.username.value = profile.username;
+    fields.hosts.value = rulesOf(profile).join('\n');
+  }
+  idFollowsName = !profile;
+  dialog.showModal();
+}
+
+fields.label.addEventListener('input', () => {
+  if (idFollowsName) fields.id.value = slugify(fields.label.value);
+});
+fields.id.addEventListener('input', () => {
+  idFollowsName = fields.id.value === '';
+});
+$('#dialog-cancel').addEventListener('click', () => dialog.close());
+dialog.addEventListener('close', () => {
+  passwordField.value = '';
+  if (opener?.isConnected) opener.focus();
+  opener = null;
+});
+$('#add-profile').addEventListener('click', (event) => openDialog(null, event.currentTarget));
+
+async function saveDialog(attempt, id, password, isEdit) {
+  const message = $('#dialog-message');
+  const current = await state.profiles();
+  const result = attempt(current);
+  if (!result.profiles) return showErrors(result.errors);
+  await state.saveProfiles(result.profiles);
+  await releaseOrigins(current, result.profiles);
+  const { label } = result.profiles.find((profile) => profile.id === id);
+  const did = isEdit ? `Saved changes to ${label}` : `Added ${label}`;
+  let text = `${did}.`;
+  let tone = 'ok';
+  if (password) {
+    try {
+      await host.setPassword(id, password);
+      await state.forgetRefusal(id);
+      text = `${did}. Password saved.`;
+    } catch (error) {
+      text = `${did}, but the password was not saved. ${problem(error)}`;
+      tone = 'problem';
+    }
+  }
+  say(message, '');
+  flash = { profileId: id, text, tone, focus: '.edit-profile' };
+  dialog.close();
+  await render();
+}
+
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const input = {
+    id: fields.id.value.trim(),
+    label: fields.label.value,
+    username: fields.username.value.trim(),
+    hosts: splitHosts(fields.hosts.value),
+  };
+  const editingId = editing;
+  const attempt = (profiles) => (editingId ? editProfile(profiles, editingId, input) : addProfile(profiles, input));
+  const checked = attempt(currentProfiles);
+  if (!checked.profiles) return showErrors(checked.errors);
+  showErrors();
+  const id = editingId ?? input.id;
+  const password = passwordField.value;
+  submit.disabled = true;
+  // permissions.request needs the submit's user gesture, so it runs before any await.
+  chrome.permissions
+    .request({ origins: originsFor([checked.profiles.find((profile) => profile.id === id)]) })
+    .then((granted) => {
+      if (!granted) return say($('#dialog-message'), 'Host access was not granted, so nothing was saved.', 'problem');
+      return saveDialog(attempt, id, password, Boolean(editingId));
+    })
+    .catch((error) => say($('#dialog-message'), `Could not save the profile: ${error.message}`, 'problem'))
+    .finally(() => {
+      submit.disabled = false;
+    });
 });
 
 render().catch((error) => say($('#host-status'), problem(error), 'problem'));
