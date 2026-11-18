@@ -29,7 +29,15 @@ Run `basic-auth-gateway uninstall` (without `--purge`), restart the browser, and
 - After installing a different build of the host, such as a new release, the first visit to a covered host asks once for Keychain access. Choose Always Allow; later visits don't ask. Reinstalling the same build doesn't ask.
 - `security find-generic-password -s basic-auth-gateway -a httpbin -w` in a shell asks for permission instead of printing the password. This checks casual reading only: a program running as you can still launch the installed host and ask it for the password.
 
-## 5. A real site from your team's preset
+## 5. Adding, editing and exporting a profile
+
+On the options page, choose **Add profile**, enter a name, the username `user`, the host `httpbin.org` and the password `passwd`. Remove the imported httpbin profile first, since two profiles can't share a host.
+
+- Expected: the ID follows the name, the browser asks for access to httpbin.org, and the new card shows "Password: Set". The URL from step 1 opens without a prompt.
+- Choose **Edit**, add `example.org` to the hosts and save: the browser asks for access to example.org. Remove it again and save.
+- Choose **Export**: the downloaded file imports back with "No change" and contains no password.
+
+## 6. A real site from your team's preset
 
 Import your team's preset, set its password, and open one of its DEV sites, including from a browser-automation session if your team uses one.
 

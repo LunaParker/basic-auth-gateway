@@ -1,6 +1,7 @@
 // Options page: add, edit, import and export profiles, and set passwords. Passwords go straight to the native host.
 import {
   addProfile,
+  describeImport,
   editProfile,
   exportPreset,
   mergePreset,
@@ -211,23 +212,19 @@ function resetImport() {
 // because its stored password will then be sent to those hosts.
 function showPreview(incoming, stored) {
   $('#preset-summary').replaceChildren(
-    ...incoming.map((profile) => {
+    ...describeImport(stored, incoming).map(({ profile, isNew, added, dropped, userChanged, previousUser }) => {
       const item = el('li');
-      const existing = stored.find((p) => p.id === profile.id);
       const head = el('div', 'head');
       head.append(el('span', 'what', profile.label), el('code', '', profile.id));
       item.append(head);
       const detail = el('p', 'detail');
       const codes = (list) => list.flatMap((h, i) => (i ? [', ', el('code', '', h)] : [el('code', '', h)]));
-      if (!existing) {
+      if (isNew) {
         head.append(el('span', 'badge', 'New'));
         detail.append('User ', el('code', '', profile.username), ', hosts ', ...codes(profile.hosts), '.');
         item.append(detail);
         return item;
       }
-      const added = profile.hosts.filter((h) => !existing.presetHosts.includes(h));
-      const dropped = existing.presetHosts.filter((h) => !profile.hosts.includes(h));
-      const userChanged = existing.username !== profile.username;
       if (!added.length && !dropped.length && !userChanged) {
         head.append(el('span', 'badge', 'No change'));
         return item;
@@ -236,7 +233,7 @@ function showPreview(incoming, stored) {
       const parts = [];
       if (added.length) parts.push(['Adds ', ...codes(added), '. ']);
       if (dropped.length) parts.push(['Removes ', ...codes(dropped), '. ']);
-      if (userChanged) parts.push(['User changes from ', el('code', '', existing.username), ' to ', el('code', '', profile.username), '. ']);
+      if (userChanged) parts.push(['User changes from ', el('code', '', previousUser), ' to ', el('code', '', profile.username), '. ']);
       detail.append(...parts.flat());
       item.append(detail);
       if (added.length || userChanged) {

@@ -123,6 +123,23 @@ export function editProfile(stored, id, input) {
   return clash ? { profiles: null, errors: { hosts: clash } } : { profiles, errors: {} };
 }
 
+// What an import would change per profile. A host the profile already covers, in either list, is not new.
+export function describeImport(stored, incoming) {
+  return incoming.map((profile) => {
+    const existing = stored.find((candidate) => candidate.id === profile.id);
+    if (!existing) return { profile, isNew: true, added: profile.hosts, dropped: [], userChanged: false };
+    const covered = rulesOf(existing);
+    return {
+      profile,
+      isNew: false,
+      added: profile.hosts.filter((rule) => !covered.includes(rule)),
+      dropped: existing.presetHosts.filter((rule) => !profile.hosts.includes(rule)),
+      userChanged: existing.username !== profile.username,
+      previousUser: existing.username,
+    };
+  });
+}
+
 export function exportPreset(profiles) {
   return {
     format: PRESET_FORMAT,

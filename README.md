@@ -6,7 +6,7 @@ It suits teams that share one gateway login across many non-production sites, an
 
 ## How it works
 
-- The extension holds **profiles**: a username plus the hosts it covers, imported from a preset file.
+- The extension holds **profiles**: a username plus the hosts it covers, imported from a preset file or added on the options page.
 - When an allowlisted https host sends a Basic Auth challenge, the extension asks the native host for that profile's password and answers once. If the server refuses it, the extension cancels instead of looping, so you get the server's 401 page and a `!` on the toolbar icon.
 - The native host stores passwords by profile id in the OS credential store. The browser lets only this extension's ID start it.
 
@@ -37,11 +37,13 @@ basic-auth-gateway install
 
 The extension's ID is always `cedpamncfemimokbhhadbhnelggebcdn`, which is the ID the host allows. To update, `git pull` and press the extension's reload button.
 
-### 3. A preset and a password
+### 3. A profile and a password
 
 1. Click the extension's toolbar icon to open its options.
-2. Import your team's preset and allow access to the hosts it lists.
-3. Type the password into the profile's password field. It goes straight to the credential store; the page only ever shows whether one is set.
+2. Either choose **Import preset…** and import your team's preset, or choose **Add profile** and fill in a name, username and hosts yourself. Then allow access to the hosts when the browser asks.
+3. Type the password into the dialog's password field or the profile's password field. It goes straight to the credential store; the page only ever shows whether one is set.
+
+A profile's **Edit** button changes its name, username and hosts; its ID stays fixed because the password is stored under it. **Export** and **Export all** download profiles as a preset file, without any password.
 
 From a terminal instead, run `set` through the installed copy so the macOS Keychain trusts the binary the browser starts:
 
@@ -71,7 +73,8 @@ On Windows the installed copy is `%LOCALAPPDATA%\Programs\basic-auth-gateway\bas
 - `id`: 1 to 64 characters of `a-z`, `0-9` and `-`. `username` may not contain `:`.
 - `*.example.com` covers `example.com` and every subdomain at any depth. Anything else is one exact hostname. Use the punycode (`xn--`) form for international names.
 - Import refuses `*`, single-label wildcards such as `*.ca`, unknown keys, a rule claimed by two profiles, and any key named `password`. Presets never carry secrets.
-- Importing again replaces a profile's preset hosts and keeps the hosts you added yourself. Profiles missing from the file are kept.
+- Importing again replaces a profile's preset hosts and keeps the hosts you added yourself, in the Add or Edit dialog. Profiles missing from the file are kept.
+- The Add and Edit dialog applies the same rules as import, and refuses an ID that another profile already uses.
 - **Wildcard only the domains your team runs.** Add hosts on domains someone else operates one at a time: a wildcard there would send the shared password to servers you don't control.
 
 `examples/example.preset.json` includes an `httpbin` profile for trying the extension against `https://httpbin.org/basic-auth/user/passwd` (password `passwd`).

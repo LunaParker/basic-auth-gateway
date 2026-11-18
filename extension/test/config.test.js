@@ -6,6 +6,7 @@ import {
   PresetError,
   addProfile,
   checkProfile,
+  describeImport,
   editProfile,
   exportPreset,
   mergePreset,
@@ -183,4 +184,17 @@ test('an export is a valid preset that imports back to the same profiles', () =>
     { id: 'b', label: 'b', username: 'u', hosts: ['staging.example.org'] },
   ]);
   assert.doesNotMatch(JSON.stringify(file), /password/i);
+});
+
+test('an import preview counts every host a profile already covers', () => {
+  const profiles = [stored('a', ['*.example.com'], ['site.client.example']), stored('mine', [], ['mine.example.net'])];
+  for (const change of describeImport(profiles, validatePreset(exportPreset(profiles)))) {
+    assert.deepEqual([change.isNew, change.added, change.dropped, change.userChanged], [false, [], [], false], change.profile.id);
+  }
+  const [changed, fresh] = describeImport(profiles, [
+    { id: 'a', label: 'a', username: 'v', hosts: ['site.client.example', 'more.example.org'] },
+    { id: 'new', label: 'New', username: 'u', hosts: ['new.example.org'] },
+  ]);
+  assert.deepEqual([changed.added, changed.dropped, changed.userChanged], [['more.example.org'], ['*.example.com'], true]);
+  assert.deepEqual([fresh.isNew, fresh.added], [true, ['new.example.org']]);
 });
