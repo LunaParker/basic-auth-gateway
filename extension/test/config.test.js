@@ -133,10 +133,11 @@ test('the form checks every field and names it', () => {
   const bad = checkProfile({ id: 'Work', label: ' ', username: 'a:b', hosts: [] });
   assert.equal(bad.profile, null);
   assert.deepEqual(Object.keys(bad.errors).sort(), ['hosts', 'id', 'label', 'username']);
-  assert.match(bad.errors.id, /^ID must be 1–64 characters/);
-  assert.match(bad.errors.label, /^Name must be 1–100 characters/);
-  assert.match(bad.errors.hosts, /^Hosts must list at least one host/);
-  assert.match(checkProfile({ ...work, hosts: ['*.ca'] }).errors.hosts, /^Hosts: "\*\.ca" is too broad/);
+  assert.match(bad.errors.id, /^Must be 1–64 characters/);
+  assert.match(bad.errors.label, /^Must be 1–100 characters/);
+  assert.match(bad.errors.hosts, /^Must list at least one host/);
+  assert.equal(checkProfile({ ...work, hosts: ['*.ca'] }).errors.hosts, '"*.ca" is too broad: use a domain under it, such as *.example.ca');
+  assert.match(checkProfile({ ...work, id: 'Work' }, (field) => `profiles[0].${field}`).errors.id, /^profiles\[0\]\.id must be/);
 });
 
 test('adding a profile puts its hosts with the ones you added', () => {
@@ -148,8 +149,11 @@ test('adding a profile puts its hosts with the ones you added', () => {
     { id: 'work', label: 'Work', username: 'me', presetHosts: [], extraHosts: ['*.work.example'] },
   ]);
   assert.equal(before.length, 1, 'the stored list is not mutated');
-  assert.match(addProfile(before, { ...work, id: 'a' }).errors.id, /already exists/);
-  assert.match(addProfile(before, { ...work, hosts: ['X.example.com'] }).errors.hosts, /^Hosts: "x\.example\.com" is in both "a" and "work"/);
+  assert.match(addProfile(before, { ...work, id: 'a' }).errors.id, /already uses this ID/);
+  assert.equal(
+    addProfile(before, { ...work, hosts: ['X.example.com'] }).errors.hosts,
+    '"x.example.com" is in both "a" and "work". A host can belong to only one profile.',
+  );
   assert.equal(addProfile(before, { ...work, username: '' }).profiles, null);
 });
 

@@ -16,14 +16,16 @@ export function hostFromUrl(url) {
 export function parseRule(raw) {
   if (typeof raw !== 'string') throw new Error('a host rule must be a string');
   const rule = normalizeHost(raw);
-  if (rule === '*') throw new Error(`"${raw}" is too broad`);
+  if (rule === '*') throw new Error(`"${raw}" is too broad: name a domain, such as *.example.com`);
   const wildcard = rule.startsWith('*.');
   const domain = wildcard ? rule.slice(2) : rule;
   if (domain.includes('*')) throw new Error(`"${raw}": "*" is only allowed as a leading "*."`);
   if (/[^\x00-\x7f]/.test(domain)) throw new Error(`"${raw}": use the punycode (xn--) form`);
   const labels = domain.split('.');
-  if (!labels.every((label) => LABEL.test(label))) throw new Error(`"${raw}" is not a valid hostname`);
-  if (wildcard && labels.length < 2) throw new Error(`"${raw}" is too broad`);
+  if (!labels.every((label) => LABEL.test(label))) {
+    throw new Error(`"${raw}" is not a valid hostname: use letters, digits and hyphens between dots`);
+  }
+  if (wildcard && labels.length < 2) throw new Error(`"${raw}" is too broad: use a domain under it, such as *.example.${domain}`);
   return { kind: wildcard ? 'wildcard' : 'exact', domain, rule: wildcard ? `*.${domain}` : domain };
 }
 

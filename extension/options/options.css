@@ -92,7 +92,7 @@ button:disabled, button:disabled:hover { background: var(--card); border-color: 
 button.danger { color: var(--red); }
 button.danger[data-armed="true"] { background: var(--red-bg); border-color: var(--red); }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; }
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 
 .changes { list-style: none; margin: 14px 0 0; padding: 0; border-top: 1px solid var(--line); }
 .changes li { padding: 10px 0; border-bottom: 1px solid var(--line); }

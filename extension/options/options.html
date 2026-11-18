@@ -13,7 +13,7 @@
     <p id="host-status" class="banner" role="status" data-tone="info">Checking the native host…</p>
 
     <section class="card" aria-labelledby="setup-heading">
-      <div class="hd"><h2 id="setup-heading">Add profiles</h2></div>
+      <div class="hd"><h2 id="setup-heading">Profiles</h2></div>
       <div class="bd">
         <div class="import-row">
           <p class="lede">Add a profile yourself, or import a preset file from your team. Presets and exports list each profile's username and hosts, never a password.</p>
@@ -42,7 +42,7 @@
 
   <dialog id="profile-dialog" aria-labelledby="dialog-title">
     <form id="profile-form" novalidate>
-      <h2 id="dialog-title" class="dialog-title">Add a profile</h2>
+      <h2 id="dialog-title" class="dialog-title">Add profile</h2>
       <div class="dialog-body">
         <div class="field-group">
           <label for="pf-label">Name</label>
@@ -52,8 +52,8 @@
         <div class="field-group">
           <label for="pf-id">ID</label>
           <input type="text" id="pf-id" name="id" class="mono" maxlength="64" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="pf-id-help pf-id-error">
-          <p class="help" id="pf-id-help"></p>
           <p class="field-error" id="pf-id-error"></p>
+          <p class="help" id="pf-id-help"></p>
         </div>
         <div class="field-group">
           <label for="pf-username">Username</label>
@@ -63,8 +63,8 @@
         <div class="field-group">
           <label for="pf-hosts">Hosts</label>
           <textarea id="pf-hosts" name="hosts" class="mono" rows="4" spellcheck="false" autocapitalize="off" aria-describedby="pf-hosts-help pf-hosts-error"></textarea>
-          <p class="help" id="pf-hosts-help">One per line. <code>*.example.com</code> covers example.com and every subdomain; anything else is one exact host.</p>
           <p class="field-error" id="pf-hosts-error"></p>
+          <p class="help" id="pf-hosts-help">One per line. <code>*.example.com</code> covers example.com and every subdomain; anything else is one exact host.</p>
         </div>
         <div class="field-group">
           <label for="pf-password">Password</label>
@@ -92,7 +92,7 @@
       <div class="bd">
         <p class="refusal-alert" role="alert" hidden></p>
         <dl class="facts">
-          <div><dt>User</dt><dd><code class="profile-username"></code></dd></div>
+          <div><dt>Username</dt><dd><code class="profile-username"></code></dd></div>
           <div><dt>Password</dt><dd class="password-state"></dd></div>
           <div class="refusal-fact"><dt>Last refusal</dt><dd class="refusal"></dd></div>
         </dl>
@@ -112,7 +112,8 @@
           <button type="button" class="edit-profile">Edit</button>
           <button type="button" class="export-profile">Export</button>
           <button type="button" class="remove-profile danger">Remove profile</button>
-          <p class="message" role="alert"></p>
+          <p class="message foot-status" role="status"></p>
+          <p class="message foot-alert" role="alert"></p>
         </div>
       </div>
     </section>

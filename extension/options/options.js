@@ -32,6 +32,7 @@ const STORES = { 'macos-keychain': 'macOS Keychain', 'windows-credential-manager
 let pendingImport = null;
 let flash = null; // a message for one profile that must survive the next re-render
 let currentProfiles = [];
+const passwordKnown = new Map(); // profile id -> true, false, or null while the host is unavailable
 
 function say(element, text, tone = 'info') {
   element.textContent = text;
@@ -98,8 +99,10 @@ function showHosts(card, profile) {
 
 async function renderProfile(profile, profiles, refusal, hostOk) {
   const card = $('#profile-template').content.firstElementChild.cloneNode(true);
-  const message = $('.foot .message', card);
+  const message = $('.foot-alert', card);
+  const footStatus = $('.foot-status', card);
   const isSet = await passwordState(profile.id, hostOk);
+  passwordKnown.set(profile.id, isSet);
   card.setAttribute('aria-label', profile.label);
   card.dataset.profile = profile.id;
   $('.profile-label', card).textContent = profile.label;
@@ -121,7 +124,7 @@ async function renderProfile(profile, profiles, refusal, hostOk) {
     $('.refusal', card).textContent = 'None';
   }
   const formMessage = $('.form-message', card);
-  if (flash?.profileId === profile.id) say(formMessage, flash.text, flash.tone);
+  if (flash?.profileId === profile.id) say(flash.inFooter ? footStatus : formMessage, flash.text, flash.tone);
 
   showHosts(card, profile);
 
@@ -150,7 +153,7 @@ async function renderProfile(profile, profiles, refusal, hostOk) {
   $('.export-profile', card).addEventListener('click', () => {
     const filename = `${profile.id}.preset.json`;
     download(filename, exportPreset([profile]));
-    say(formMessage, `Exported ${filename}. It has no password.`, 'ok');
+    say(footStatus, `Exported ${filename}. It has no password.`, 'ok');
   });
 
   const remove = $('.remove-profile', card);
@@ -188,6 +191,7 @@ async function render() {
   const [profiles, refusals, hostOk] = await Promise.all([state.profiles(), state.refusals(), checkHost()]);
   currentProfiles = profiles;
   $('#export-all').disabled = profiles.length === 0;
+  if (pendingImport) refreshImport(profiles);
   const cards = await Promise.all(profiles.map((profile) => renderProfile(profile, profiles, refusals[profile.id], hostOk)));
   $('#profiles').replaceChildren(...cards);
   $('#no-profiles').hidden = profiles.length > 0;
@@ -200,6 +204,17 @@ async function render() {
     $(`#profiles [data-profile="${CSS.escape(done.profileId)}"] ${done.focus}`)?.focus();
   }
   flash = null;
+}
+
+// An open preview must describe the profiles as they are now, so every re-render redoes it.
+function refreshImport(profiles) {
+  try {
+    pendingImport.origins = originsFor(mergePreset(profiles, pendingImport.incoming));
+    showPreview(pendingImport.incoming, profiles);
+  } catch (error) {
+    resetImport();
+    say($('#import-message'), `The preset no longer fits your profiles: ${error.message}. Choose it again after fixing that.`, 'problem');
+  }
 }
 
 function resetImport() {
@@ -221,7 +236,7 @@ function showPreview(incoming, stored) {
       const codes = (list) => list.flatMap((h, i) => (i ? [', ', el('code', '', h)] : [el('code', '', h)]));
       if (isNew) {
         head.append(el('span', 'badge', 'New'));
-        detail.append('User ', el('code', '', profile.username), ', hosts ', ...codes(profile.hosts), '.');
+        detail.append('Username ', el('code', '', profile.username), ', hosts ', ...codes(profile.hosts), '.');
         item.append(detail);
         return item;
       }
@@ -233,7 +248,7 @@ function showPreview(incoming, stored) {
       const parts = [];
       if (added.length) parts.push(['Adds ', ...codes(added), '. ']);
       if (dropped.length) parts.push(['Removes ', ...codes(dropped), '. ']);
-      if (userChanged) parts.push(['User changes from ', el('code', '', previousUser), ' to ', el('code', '', profile.username), '. ']);
+      if (userChanged) parts.push(['Username changes from ', el('code', '', previousUser), ' to ', el('code', '', profile.username), '. ']);
       detail.append(...parts.flat());
       item.append(detail);
       if (added.length || userChanged) {
@@ -310,22 +325,30 @@ const form = $('#profile-form');
 const fields = { label: $('#pf-label'), id: $('#pf-id'), username: $('#pf-username'), hosts: $('#pf-hosts') };
 const passwordField = $('#pf-password');
 const submit = $('#dialog-submit');
+const cancel = $('#dialog-cancel');
 let editing = null;
 let idFollowsName = true;
 let opener = null;
+let saving = false;
+
+function showFieldError(field, text = '') {
+  $(`#pf-${field}-error`).textContent = text;
+  if (text) fields[field].setAttribute('aria-invalid', 'true');
+  else fields[field].removeAttribute('aria-invalid');
+}
 
 function showErrors(errors = {}) {
-  let first = null;
-  for (const [field, input] of Object.entries(fields)) {
-    $(`#pf-${field}-error`).textContent = errors[field] ?? '';
-    if (errors[field]) {
-      input.setAttribute('aria-invalid', 'true');
-      first ??= input;
-    } else {
-      input.removeAttribute('aria-invalid');
-    }
-  }
-  first?.focus();
+  for (const field of Object.keys(fields)) showFieldError(field, errors[field]);
+  if (!saving) form.querySelector('[aria-invalid="true"]')?.focus();
+}
+
+// While a save is pending the dialog can't be edited or dismissed, so a late grant never saves a cancelled form.
+function lock(on, label) {
+  saving = on;
+  $('.dialog-body', form).inert = on;
+  cancel.disabled = on;
+  submit.disabled = on;
+  submit.textContent = label;
 }
 
 function openDialog(profile, from) {
@@ -334,15 +357,20 @@ function openDialog(profile, from) {
   form.reset();
   showErrors();
   say($('#dialog-message'), '');
-  $('#dialog-title').textContent = profile ? 'Edit profile' : 'Add a profile';
+  $('#dialog-title').textContent = profile ? 'Edit profile' : 'Add profile';
   submit.textContent = profile ? 'Save changes' : 'Add profile';
   fields.id.readOnly = Boolean(profile);
   $('#pf-id-help').textContent = profile
     ? "The ID can't change: the password is stored under it."
     : 'Lowercase letters, digits and hyphens. It follows the name until you edit it.';
-  $('#pf-password-help').textContent = profile
-    ? 'Leave blank to keep the current password.'
-    : "Optional. It goes straight to your system's credential store, never into the extension.";
+  const known = profile ? passwordKnown.get(profile.id) : undefined;
+  $('#pf-password-help').textContent = !profile
+    ? "Optional. It goes straight to your system's credential store, never into the extension."
+    : known === false
+      ? 'Optional. No password is set yet.'
+      : known
+        ? 'Leave blank to keep the current password. It is sent to every host listed above.'
+        : 'Leave blank to keep the current password, if one is set.';
   if (profile) {
     fields.label.value = profile.label;
     fields.id.value = profile.id;
@@ -359,7 +387,11 @@ fields.label.addEventListener('input', () => {
 fields.id.addEventListener('input', () => {
   idFollowsName = fields.id.value === '';
 });
-$('#dialog-cancel').addEventListener('click', () => dialog.close());
+for (const [field, input] of Object.entries(fields)) input.addEventListener('input', () => showFieldError(field));
+cancel.addEventListener('click', () => dialog.close());
+dialog.addEventListener('cancel', (event) => {
+  if (saving) event.preventDefault();
+});
 dialog.addEventListener('close', () => {
   passwordField.value = '';
   if (opener?.isConnected) opener.focus();
@@ -389,13 +421,14 @@ async function saveDialog(attempt, id, password, isEdit) {
     }
   }
   say(message, '');
-  flash = { profileId: id, text, tone, focus: '.edit-profile' };
+  flash = { profileId: id, text, tone, focus: '.edit-profile', inFooter: true };
   dialog.close();
   await render();
 }
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
+  if (saving) return;
   const input = {
     id: fields.id.value.trim(),
     label: fields.label.value,
@@ -410,8 +443,7 @@ form.addEventListener('submit', (event) => {
   const id = editingId ?? input.id;
   const password = passwordField.value;
   const label = submit.textContent;
-  submit.disabled = true;
-  submit.textContent = 'Saving…';
+  lock(true, 'Saving…');
   // permissions.request needs the submit's user gesture, so it runs before any await.
   chrome.permissions
     .request({ origins: originsFor([checked.profiles.find((profile) => profile.id === id)]) })
@@ -421,8 +453,8 @@ form.addEventListener('submit', (event) => {
     })
     .catch((error) => say($('#dialog-message'), `Could not save the profile: ${error.message}`, 'problem'))
     .finally(() => {
-      submit.disabled = false;
-      submit.textContent = label;
+      lock(false, label);
+      if (dialog.open) form.querySelector('[aria-invalid="true"]')?.focus();
     });
 });
 

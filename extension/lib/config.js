@@ -58,28 +58,28 @@ export function validatePreset(data) {
 }
 
 const FIELDS = ['id', 'label', 'username', 'hosts'];
-export const FIELD_NAMES = { id: 'ID', label: 'Name', username: 'Username', hosts: 'Hosts' };
 
-// Checks one profile's fields; each message starts with name(field), so presets and the dialog share the rules.
-export function checkProfile({ id, label, username, hosts }, name = (field) => FIELD_NAMES[field]) {
+// Checks one profile's fields. Presets name each field in the message; the dialog shows it under the field unnamed.
+export function checkProfile({ id, label, username, hosts }, name = () => '') {
+  const lead = (field, rest) => (name(field) ? `${name(field)} ${rest}` : rest[0].toUpperCase() + rest.slice(1));
   const errors = {};
-  if (typeof id !== 'string' || !PROFILE_ID.test(id)) errors.id = `${name('id')} must be 1–64 characters of a-z, 0-9 and -`;
+  if (typeof id !== 'string' || !PROFILE_ID.test(id)) errors.id = lead('id', 'must be 1–64 characters of a-z, 0-9 and -');
   if (typeof label !== 'string' || !label.trim() || label.trim().length > 100) {
-    errors.label = `${name('label')} must be 1–100 characters`;
+    errors.label = lead('label', 'must be 1–100 characters');
   }
   if (typeof username !== 'string' || !username || username.includes(':')) {
-    errors.username = `${name('username')} must be non-empty and contain no ":"`;
+    errors.username = lead('username', 'must be non-empty and contain no ":"');
   }
   const rules = [];
   if (!Array.isArray(hosts) || hosts.length === 0) {
-    errors.hosts = `${name('hosts')} must list at least one host`;
+    errors.hosts = lead('hosts', 'must list at least one host');
   } else {
     for (const raw of hosts) {
       try {
         const { rule } = parseRule(raw);
         if (!rules.includes(rule)) rules.push(rule);
       } catch (error) {
-        errors.hosts = `${name('hosts')}: ${error.message}`;
+        errors.hosts = name('hosts') ? `${name('hosts')}: ${error.message}` : error.message;
         break;
       }
     }
@@ -93,7 +93,7 @@ function hostsError(profiles) {
     assertRulesUnique(profiles);
     return null;
   } catch (error) {
-    return `${FIELD_NAMES.hosts}: ${error.message}`;
+    return `${error.message}. A host can belong to only one profile.`;
   }
 }
 
@@ -101,7 +101,7 @@ export function addProfile(stored, input) {
   const { profile, errors } = checkProfile(input);
   if (!profile) return { profiles: null, errors };
   if (stored.some((existing) => existing.id === profile.id)) {
-    return { profiles: null, errors: { id: `A profile with the ID "${profile.id}" already exists` } };
+    return { profiles: null, errors: { id: 'Another profile already uses this ID. Choose a different one, or edit that profile.' } };
   }
   const { hosts, ...rest } = profile;
   const profiles = [...stored, { ...rest, presetHosts: [], extraHosts: hosts }];
