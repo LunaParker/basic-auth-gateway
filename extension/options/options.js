@@ -382,7 +382,9 @@ function openDialog(profile, from) {
 }
 
 fields.label.addEventListener('input', () => {
-  if (idFollowsName) fields.id.value = slugify(fields.label.value);
+  if (!idFollowsName) return;
+  fields.id.value = slugify(fields.label.value);
+  showFieldError('id');
 });
 fields.id.addEventListener('input', () => {
   idFollowsName = fields.id.value === '';
@@ -454,7 +456,7 @@ form.addEventListener('submit', (event) => {
     .catch((error) => say($('#dialog-message'), `Could not save the profile: ${error.message}`, 'problem'))
     .finally(() => {
       lock(false, label);
-      if (dialog.open) form.querySelector('[aria-invalid="true"]')?.focus();
+      if (dialog.open) (form.querySelector('[aria-invalid="true"]') ?? submit).focus();
     });
 });
 
