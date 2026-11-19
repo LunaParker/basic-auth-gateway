@@ -8,7 +8,7 @@ It suits teams that share one gateway login across many non-production sites, an
 
 - The extension holds **profiles**: a username plus the hosts it covers, imported from a preset file or added on the options page.
 - When an allowlisted https host sends a Basic Auth challenge, the extension asks the native host for that profile's password and answers once for that host in the request. If the server refuses it, the extension cancels instead of looping, so you get the server's 401 page and a `!` on the toolbar icon.
-- It answers only requests you could have made yourself: ones no page started (a typed address, a bookmark, browser automation), ones from a page on a covered host, and top-level GET navigations such as following a link from another site. Other sites' background requests, frames and form posts get the browser's normal behaviour.
+- It answers only requests you could have made yourself: ones no page started (a typed address, a bookmark, browser automation), ones from a page on a covered host whose profile isn't paused, and top-level GET navigations such as following a link from another site. Other sites' background requests, frames and form posts get the browser's normal behaviour.
 - The native host stores passwords by profile id in the OS credential store. The browser lets only this extension's ID start it.
 
 ## Install

@@ -14,12 +14,12 @@ Open `https://httpbin.org/basic-auth/user/passwd` in a new window.
 
 Open `https://httpbin.org/basic-auth/user/not-the-password`.
 
-- Expected: no prompt; the page is httpbin's empty 401 response. The badge shows `!` and its tooltip reads "Password refused by httpbin.org". The options page lists the refusal under the httpbin profile.
+- Expected: no prompt; the browser shows its own "HTTP ERROR 401" page, which is how it displays httpbin's empty 401 response. The badge shows `!` and its tooltip reads "Password refused by httpbin.org". The options page lists the refusal under the httpbin profile.
 - Open the URL from step 1 again: the badge clears.
 
 ## 3. A missing host falls back to the normal prompt
 
-Run `basic-auth-gateway uninstall` (without `--purge`), restart the browser, and open the URL from step 1 in a new window.
+Run `basic-auth-gateway uninstall` (without `--purge`), restart the browser, and open the URL from step 1 in a new window. `uninstall` deletes the installed copy, so run the later `install` from the binary you first installed with, such as `~/.cargo/bin/basic-auth-gateway` or a release build.
 
 - Expected: the browser's own login prompt appears; cancel it. The badge shows `!` with "Native host not installed". The options page says the host is not installed.
 - Run `basic-auth-gateway install` again and reload the options page: it reports the host as connected.
@@ -51,7 +51,7 @@ Open `https://httpbin.org/digest-auth/auth/user/passwd` in a new window.
 
 ## 8. Other sites can't use the login on their own
 
-Restart the browser. Chrome shows the extension a page's request only when the extension has access to the page's site too, so first give it access to example.com: on the options page, open DevTools and run `document.body.onclick = () => chrome.permissions.request({ origins: ['https://example.com/*'] })`, click the page and allow the access. No profile covers example.com, so step 11's restart removes this access again.
+Restart the browser. Chrome shows the extension a page's request only when the extension has access to the page's site too, so first give it access to example.com: on the options page, open DevTools and run `document.body.onclick = () => chrome.permissions.request({ origins: ['https://example.com/*'] })`, click the page and allow the access. No profile covers example.com, so the next browser restart removes this access again.
 
 Then open `https://example.com`, open its DevTools console, and run:
 
@@ -83,10 +83,10 @@ Straight after step 8, go back to `https://example.com` and run the same `fetch`
 
 **A password that fails to save.** Run `basic-auth-gateway uninstall` (without `--purge`). Edit the httpbin profile, type `passwd` as its password and save. Then quit the browser completely and start it again, so the httpbin login it accepted in steps 8 and 9 is gone.
 
-- Expected: the card says the profile is paused because the last save didn't finish, and the httpbin URL from step 1 gets the browser's prompt; cancel it without typing a login. Run `basic-auth-gateway install`, reload the options page and save `passwd` on the card: the pause clears and step 1 works again.
+- Expected: the card says the profile is paused because the last save didn't finish, and the httpbin URL from step 1 gets the browser's prompt; cancel it without typing a login. Run `basic-auth-gateway install` (from that same binary), reload the options page and save `passwd` on the card: the pause clears and step 1 works again.
 
 ## 11. Leftover host access goes at the next start
 
-On the options page, open DevTools and run `document.body.onclick = () => chrome.permissions.request({ origins: ['https://example.org/*'] })`, click the page and allow the access. Restart the browser, open the options page again and run `chrome.permissions.getAll().then((p) => p.origins)` in its console.
+On the options page, open DevTools and run `document.body.onclick = () => chrome.permissions.request({ origins: ['https://example.org/*'] })`, click the page and allow the access. If you granted example.org before (for example in step 5), the browser re-grants it without asking; that's expected. Restart the browser, open the options page again and run `chrome.permissions.getAll().then((p) => p.origins)` in its console.
 
 - Expected: `https://example.org/*` is gone and every profile's hosts are still listed.
