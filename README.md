@@ -1,3 +1,5 @@
+<p align="center"><img src="icon/icon.svg" width="96" alt=""></p>
+
 # basic-auth-gateway
 
 Opens DEV and staging sites that sit behind an HTTP Basic Auth gateway without the browser's login prompt. A browser extension answers the challenge for the hosts you allowlist, and a small native host keeps the password in the macOS Keychain or the Windows Credential Manager, so it never lives in extension code, extension storage or a log.
@@ -5,6 +7,8 @@ Opens DEV and staging sites that sit behind an HTTP Basic Auth gateway without t
 It suits teams that share one gateway login across many non-production sites, and browser automation that stalls on the login prompt.
 
 ## How it works
+
+![The DEV site answers with a 401 Basic challenge. The extension checks the request, asks the native host for the profile's password, the host reads it from the credential store, and the browser resends the request with an Authorization header.](docs/how-it-works.svg)
 
 - The extension holds **profiles**: a username plus the hosts it covers, imported from a preset file or added on the options page.
 - When an allowlisted https host sends a Basic Auth challenge, the extension asks the native host for that profile's password and answers once for that host in the request. If the server refuses it, the extension cancels instead of looping, so you get the server's 401 page and a `!` on the toolbar icon.
