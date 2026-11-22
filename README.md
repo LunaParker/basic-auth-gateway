@@ -36,9 +36,9 @@ basic-auth-gateway install
 
 ### 2. The extension
 
-1. Clone this repo, or unzip the extension zip from a release into a folder you'll keep (the browser loads it from there).
+1. Clone this repo, or unzip `basic-auth-gateway-extension-<version>.zip` from a release into a folder you'll keep (the browser loads it from there). The release's `basic-auth-gateway-store-<version>.zip` is the Chrome Web Store upload: it has no manifest key, so loaded unpacked it gets an ID the host doesn't allow.
 2. Open `brave://extensions` (or `chrome://extensions`, `edge://extensions`) and turn on Developer mode.
-3. Choose **Load unpacked** and pick the `extension` folder.
+3. Choose **Load unpacked** and pick the `extension` folder, or the folder you unzipped into.
 
 The extension's ID is always `cedpamncfemimokbhhadbhnelggebcdn`, which is the ID the host allows. To update, `git pull` and press the extension's reload button.
 
@@ -129,6 +129,9 @@ A fork with its own extension key has its own ID. Put the fork's public key in `
 ```sh
 cd native-host && cargo test   # the host
 npm test                       # the extension (Node 22 or later, no dependencies)
+scripts/package-extension.sh   # both extension zips, into dist/ (needs zip and jq)
 ```
 
 `cargo test -- --ignored` also runs the tests that touch the real Keychain or Credential Manager. The manual checklist is in `docs/testing.md`.
+
+A `v*` tag builds a release: the Windows host and both zips. The tag must match the manifest's `version`, so bump it first.
