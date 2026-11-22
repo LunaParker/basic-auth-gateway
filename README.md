@@ -1,6 +1,9 @@
-<p align="center"><img src="icon/icon.svg" width="96" alt=""></p>
-
-# basic-auth-gateway
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/wordmark-dark.svg">
+    <img src="docs/wordmark-light.svg" width="426" alt="Basic Auth Gateway">
+  </picture>
+</p>
 
 Opens DEV and staging sites that sit behind an HTTP Basic Auth gateway without the browser's login prompt. A browser extension answers the challenge for the hosts you allowlist, and a small native host keeps the password in the macOS Keychain or the Windows Credential Manager, so it never lives in extension code, extension storage or a log.
 
@@ -135,3 +138,5 @@ scripts/package-extension.sh   # both extension zips, into dist/ (needs zip and 
 `cargo test -- --ignored` also runs the tests that touch the real Keychain or Credential Manager. The manual checklist is in `docs/testing.md`.
 
 A `v*` tag builds a release: the Windows host and both zips. The tag must match the manifest's `version`, so bump it first.
+
+`store/render.sh` renders the Chrome Web Store screenshots into `store/screenshots/` from the real options page and `store/mock.js`; set `CHROME` to a full Chrome or Chromium binary (chrome-headless-shell lacks the system monospace font). `icon/wordmark.py <Rubik[wght].ttf>` rebuilds the README wordmark as outlines (needs `fonttools` and `uharfbuzz`).

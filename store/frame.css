@@ -1,0 +1,29 @@
+/* Store screenshots, 1280x800: a Gateway Violet field, a white password-field headline, the real page below. */
+:root {
+  --violet: #6b4fbb;
+  --ink: #202124;
+  --mute: #5f6368;
+  --on: #ffffff;
+  --soft: #e4dcfb;
+  --tint: #f1edfd;
+  --green: #137333;
+  --green-tint: #e6f4ea;
+  --badge: #b3261e;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 1280px; height: 800px; overflow: hidden; background: var(--violet); }
+body { font-family: "Rubik", sans-serif; color: var(--on); position: relative; }
+.mono { font-family: "SF Mono", Menlo, ui-monospace, monospace; }
+
+.field { position: absolute; left: 72px; right: 72px; top: 64px; height: 124px; background: #fff; border-radius: 36px; display: flex; align-items: center; gap: 40px; padding: 0 48px; }
+.dots { display: flex; gap: 18px; flex: none; }
+.dots i { width: 26px; height: 26px; border-radius: 50%; background: var(--violet); display: block; }
+.field h1 { color: var(--ink); font-weight: 600; font-size: 42px; white-space: nowrap; letter-spacing: -0.015em; line-height: 1.1; }
+
+.sub { position: absolute; left: 72px; right: 72px; top: 216px; font-size: 22px; line-height: 1.45; color: var(--soft); text-align: center; }
+.sub b { color: var(--on); font-weight: 500; }
+
+/* The options page in its own 1040px viewport at 85%, so its full header shows and the bottom edge
+   crops in the gap above the password form (569 page px down). */
+.page { position: absolute; left: 198px; top: 316px; width: 884px; bottom: -40px; border-radius: 14px; overflow: hidden; background: #fff; }
+.page iframe { display: block; width: 1040px; height: 620px; border: 0; zoom: 0.85; }

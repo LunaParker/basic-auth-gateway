@@ -32,7 +32,16 @@ colors:
   caution-amber-dark: "#fdd663"
   caution-amber-tint-dark: "#3c3420"
   scrim-dark: "rgba(0, 0, 0, 0.6)"
+  violet-soft: "#e4dcfb"
+  violet-tint: "#f1edfd"
+  badge-red: "#b3261e"
 typography:
+  brand-display:
+    fontFamily: "Rubik, sans-serif"
+    fontSize: "42px"
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: "-0.015em"
   title:
     fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
     fontSize: "20px"
@@ -58,11 +67,46 @@ typography:
     fontSize: "12.5px"
     fontWeight: 400
     lineHeight: 1.45
+  store-lede:
+    fontFamily: "Rubik, sans-serif"
+    fontSize: "30px"
+    fontWeight: 400
+    lineHeight: 1.35
+  store-tile-title:
+    fontFamily: "Rubik, sans-serif"
+    fontSize: "22px"
+    fontWeight: 600
+    lineHeight: 1.2
+  store-subline:
+    fontFamily: "Rubik, sans-serif"
+    fontSize: "22px"
+    fontWeight: 400
+    lineHeight: 1.45
+  store-note:
+    fontFamily: "Rubik, sans-serif"
+    fontSize: "19px"
+    fontWeight: 400
+    lineHeight: 1.5
+  store-body:
+    fontFamily: "Rubik, sans-serif"
+    fontSize: "17px"
+    fontWeight: 400
+    lineHeight: 1.4
+  store-mono:
+    fontFamily: "'SF Mono', Menlo, ui-monospace, monospace"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: 1.4
 rounded:
   field: "4px"
   card: "8px"
   chip: "14px"
   badge: "12px"
+  store-bar: "36px"
+  store-tile: "24px"
+  store-callout: "20px"
+  store-frame: "14px"
+  store-badge: "5px"
 spacing:
   xs: "4px"
   sm: "8px"
@@ -245,6 +289,7 @@ A near-neutral grey and white palette with a single violet accent, shared with t
 
 **Display / Body Font:** the platform UI font (`system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`)
 **Mono Font:** `ui-monospace, "SF Mono", Menlo, Consolas, monospace`
+**Brand Display Font:** Rubik SemiBold (600, OFL), for the README wordmark and the store screenshots only. The options page never uses it: the extension's content security policy allows no web fonts.
 
 **Character:** Plain and platform-native, the way the browser's own settings read. Weight 500 gives hierarchy; size steps are few.
 
@@ -325,6 +370,16 @@ Inline text under forms and in the profile footer: green for success, red for pr
 
 ### Toolbar icon
 A white password field holding three dots, on a Gateway Violet tile (7/32 corner radius); it pictures the prompt the extension answers. The same tile serves both toolbar themes, and the red `!` badge sits over its bottom-right corner. 32, 48 and 128 render from `icon/icon.svg` (128 is 96px art inside 16px of clear padding, as the store asks); 16 has its own pixel-snapped drawing, `icon/icon-16.svg`, so the dots stay crisp 2px squares. `icon/render.sh` writes the PNGs to `extension/icons/`.
+
+## Brand and Store Art
+
+Outside the options page, Gateway Violet becomes the ground rather than the action colour, and Rubik carries the name. The page's own rules (violet for actions, system font, no shadows) still hold inside every screenshot, because the screenshots show the real page.
+
+### Wordmark
+The 64px icon, an 18px gap, then "Basic Auth Gateway" in Rubik SemiBold at 36px with -0.015em tracking, its cap height centred on the icon. The text is Gateway Violet on light backgrounds and the dark violet (#b8a4f4) on dark ones; the icon tile stays #6b4fbb in both. `icon/wordmark.py` sets the text as outlines, kerned by HarfBuzz, into `docs/wordmark-light.svg` and `docs/wordmark-dark.svg`, because GitHub renders README images without web fonts. The README picks between them with `<picture>` and `prefers-color-scheme`, and its alt text carries the name.
+
+### Store screenshots
+1280 by 800, rendered by `store/render.sh` from `store/[0-9]-*.html`. Each sits on a full Gateway Violet field under a white headline bar: 36px radius, three 26px violet dots, the headline in Rubik SemiBold 42px ink. It is the icon's password field at headline scale. A centred two-line subline follows in Violet Soft (#e4dcfb, 5.0:1 on the violet) with white emphasis. Below, the real options page (light theme, its own 1040px viewport at 85% zoom) sits in an 884px white frame with 14px corners, centred, bleeding off the bottom edge. The page's full header always shows, and the crop falls in a gap between rows, never through text. At that scale the page reads at about 12px, which is accepted: the bar carries the message and the page is the proof. The diagram centres its tiles and closing note as one block under the subline. The tiles are white with 24px corners, and every tile takes a two-line heading and a two-line detail, so all four match in height. Chips are Violet Tint (#f1edfd), green on green tint only for `200 OK`, and the stored password is drawn as the icon's three dots. The add-profile shot splits into a lede column and the dialog at 80%, because the dialog is taller than the space under the headline. `render.sh` captures that dialog first, in the page's own 695px layout at device scale 0.8, because a dialog inside a scaled iframe paints only partly in headless Chrome. In the refused shot, the subline aligns to the frame's left edge and shares its row with the toolbar callout on the violet. The callout is a white 20px-radius pill, not overlapping the frame, with the 16px icon at 2.5x, the extension's real badge (#b3261e, "!") and its real tooltip text. All art is flat, with no shadows, rings or gradients. Every host is an `example` domain, and the render pins `TZ` and `--lang` so dates come out the same on any machine.
 
 ## Do's and Don'ts
 

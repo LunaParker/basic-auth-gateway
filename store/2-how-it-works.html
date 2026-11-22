@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Store screenshot 2: how it works</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&display=block" rel="stylesheet">
+<link rel="stylesheet" href="frame.css">
+<style>
+  .stack { position: absolute; left: 72px; right: 72px; top: 360px; }
+  .flow { display: grid; grid-template-columns: 1fr 40px 1fr 40px 1fr 40px 1fr; align-items: stretch; }
+  .step { background: #fff; color: var(--ink); border-radius: 24px; padding: 28px 22px 28px; display: flex; flex-direction: column; }
+  .chip { align-self: flex-start; font-size: 17px; line-height: 1; padding: 9px 14px; border-radius: 12px; background: var(--tint); color: var(--violet); font-weight: 500; }
+  .chip.ok { background: var(--green-tint); color: var(--green); }
+  /* The icon's three drawn dots, at chip scale, stand for the stored password. */
+  .chip.mask { display: flex; gap: 6px; padding: 12px 16px; }
+  .chip.mask i { width: 11px; height: 11px; border-radius: 50%; background: var(--violet); display: block; }
+  .step h2 { margin-top: 30px; font-size: 22px; line-height: 1.2; font-weight: 600; letter-spacing: -0.015em; text-wrap: balance; }
+  .step p { margin-top: 10px; font-size: 17px; line-height: 1.4; color: var(--mute); }
+  .step p .mono { font-size: 15px; }
+  .arrow { display: flex; align-items: center; justify-content: center; }
+  .arrow svg { width: 36px; height: 36px; display: block; }
+  .note { margin-top: 48px; text-align: center; font-size: 19px; line-height: 1.5; color: var(--soft); }
+  .note b { color: var(--on); font-weight: 500; }
+</style>
+</head>
+<body>
+  <div class="field">
+    <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <h1>The password stays in your Keychain</h1>
+  </div>
+  <p class="sub">The extension asks a small native host for it, and only for hosts you allowlist.</p>
+  <div class="stack">
+  <div class="flow">
+    <div class="step">
+      <span class="chip mono">401 Basic</span>
+      <h2>A DEV site asks for a login</h2>
+      <p><span class="mono">app.dev.example.com</span>, behind a shared login</p>
+    </div>
+    <div class="arrow" aria-hidden="true"><svg viewBox="0 0 30 30"><path d="M6 15h17M17 9l6 6-6 6" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="step">
+      <span class="chip mono">team-dev</span>
+      <h2>The extension checks the host</h2>
+      <p>On your allowlist, over https, a request you made</p>
+    </div>
+    <div class="arrow" aria-hidden="true"><svg viewBox="0 0 30 30"><path d="M6 15h17M17 9l6 6-6 6" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="step">
+      <span class="chip mask" aria-hidden="true"><i></i><i></i><i></i></span>
+      <h2>The native host reads the Keychain</h2>
+      <p>Or Windows Credential Manager</p>
+    </div>
+    <div class="arrow" aria-hidden="true"><svg viewBox="0 0 30 30"><path d="M6 15h17M17 9l6 6-6 6" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="step">
+      <span class="chip ok mono">200 OK</span>
+      <h2>The browser signs you in</h2>
+      <p>No prompt, and the extension keeps no copy</p>
+    </div>
+  </div>
+  <p class="note"><b>Only this extension can start the native host.</b> Presets and exports carry usernames and hosts, never a password.</p>
+  </div>
+</body>
+</html>
