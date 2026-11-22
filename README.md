@@ -5,9 +5,15 @@
   </picture>
 </p>
 
-Opens DEV and staging sites that sit behind an HTTP Basic Auth gateway without the browser's login prompt. A browser extension answers the challenge for the hosts you allowlist, and a small native host keeps the password in the macOS Keychain or the Windows Credential Manager, so it never lives in extension code, extension storage or a log.
+Some websites that are still being built, usually called DEV or staging sites, are locked behind a shared username and password. Each time you open one, the browser stops and shows a small sign-in box, and you have to type the login again.
 
-It suits teams that share one gateway login across many non-production sites, and browser automation that stalls on the login prompt.
+Basic Auth Gateway signs in for you. You choose which sites it covers and give it the shared login once; after that, those sites open without the sign-in box. It's made for teams that share one login across many of these sites, and it also keeps automated browser tests from getting stuck at the box.
+
+A small helper program keeps the password in your computer's own password store (Keychain on a Mac, Credential Manager on Windows), outside the browser, and hands it over only for the sites you've chosen.
+
+![The extension's settings page: the helper program is connected, and one profile covers a team's DEV and staging sites.](store/screenshots/1-options.png)
+
+Setting it up needs a terminal: you install the helper program, load the extension into your browser, then add your team's settings and the password. [Install](#install) has the steps. The rest of this page is the technical detail.
 
 ## How it works
 
