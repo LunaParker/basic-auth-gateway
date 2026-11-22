@@ -8,8 +8,6 @@ In short, your data stays on your computer. Neither the extension nor the helper
 
 ## What is stored, and where
 
-Everything is stored on your computer.
-
 Your profiles are kept in the extension's local storage in your browser. A profile holds a name, an ID, a username and the sites it covers. Profiles aren't synced to your browser account or to other devices.
 
 Your passwords are kept by the helper program in your operating system's password store: the Keychain on macOS, or Credential Manager on Windows. Each one is filed under its profile's ID. The extension never saves a password. When a covered site asks you to sign in, the extension asks the helper program for that profile's password, gives it to the browser to answer that site, and keeps no copy.
@@ -35,7 +33,7 @@ Nothing else leaves your computer. The extension and the helper program use no a
 
 ## Who can see your data
 
-Only you, on your computer. The developer never receives any of it. It isn't sold, shared or used for anything other than signing you in to the sites you chose.
+The developer never receives any of your data. It isn't sold, shared or used for anything except signing you in to the sites you chose.
 
 Basic Auth Gateway's use of this information follows the Chrome Web Store User Data Policy, including its Limited Use requirements.
 
