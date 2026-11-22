@@ -20,15 +20,14 @@
   .arrow { display: flex; align-items: center; justify-content: center; }
   .arrow svg { width: 36px; height: 36px; display: block; }
   .note { margin-top: 48px; text-align: center; font-size: 19px; line-height: 1.5; color: var(--soft); }
-  .note b { color: var(--on); font-weight: 500; }
 </style>
 </head>
 <body>
   <div class="field">
     <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
-    <h1>The password stays in your Keychain</h1>
+    <h1>How it signs you in</h1>
   </div>
-  <p class="sub">The extension asks a small native host for it, and only for hosts you allowlist.</p>
+  <p class="sub">The extension asks a small native host for the password, and only for hosts you allowlist.</p>
   <div class="stack">
   <div class="flow">
     <div class="step">
@@ -55,7 +54,7 @@
       <p>No prompt, and the extension keeps no copy</p>
     </div>
   </div>
-  <p class="note"><b>Only this extension can start the native host.</b> Presets and exports carry usernames and hosts, never a password.</p>
+  <p class="note">Only this extension can start the native host.</p>
   </div>
 </body>
 </html>
