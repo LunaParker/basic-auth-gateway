@@ -5,7 +5,7 @@ on:
     tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   extension:
@@ -21,7 +21,6 @@ jobs:
           if-no-files-found: error
 
   windows:
-    needs: extension
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -33,18 +32,80 @@ jobs:
       - name: Build the host
         working-directory: native-host
         run: cargo build --release --locked
+      - uses: actions/upload-artifact@v7
+        with:
+          name: host-windows
+          path: native-host/target/release/basic-auth-gateway.exe
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: native-host
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install stable --profile minimal
+      - run: rustup default stable
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Test the host
+        run: cargo test --locked
+      - name: Test the Intel build
+        run: |
+          if arch -x86_64 /usr/bin/true 2> /dev/null; then
+            cargo test --locked --target x86_64-apple-darwin
+          else
+            echo "::notice::This runner can't run Intel code, so the Intel build is built but not tested."
+          fi
+      - name: Build for Apple silicon and Intel
+        run: |
+          cargo build --release --locked --target aarch64-apple-darwin
+          cargo build --release --locked --target x86_64-apple-darwin
+          mkdir ../out
+          cp target/aarch64-apple-darwin/release/basic-auth-gateway ../out/basic-auth-gateway-macos-arm64
+          cp target/x86_64-apple-darwin/release/basic-auth-gateway ../out/basic-auth-gateway-macos-x86_64
+          test "$(lipo -archs ../out/basic-auth-gateway-macos-arm64)" = arm64
+          test "$(lipo -archs ../out/basic-auth-gateway-macos-x86_64)" = x86_64
+          "../out/basic-auth-gateway-macos-$(uname -m)" version
+      - uses: actions/upload-artifact@v7
+        with:
+          name: host-macos
+          path: out/
+          if-no-files-found: error
+
+  publish:
+    needs: [extension, windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: extension
           path: dist
-      - name: Add the host
-        shell: pwsh
-        run: Copy-Item native-host/target/release/basic-auth-gateway.exe dist/
+          merge-multiple: true
+      - name: Write the checksums
+        run: |
+          mkdir files
+          cp dist/basic-auth-gateway.exe dist/basic-auth-gateway-macos-* files/
+          (cd files && sha256sum -- * > SHA256SUMS)
+          (cd dist && sha256sum -- * > SHA256SUMS)
+          cat dist/SHA256SUMS
+      - name: Upload the hosts to files.lunaparker.dev
+        env:
+          R2_BUCKET: lunaparker
+          R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          FILES_URL: https://files.lunaparker.dev
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: scripts/upload-files.sh "$GITHUB_REF_NAME" files
       - name: Publish the release
-        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $flags = @('--title', $env:GITHUB_REF_NAME, '--generate-notes')
-          if ($env:GITHUB_REF_NAME -like '*-*') { $flags += '--prerelease' }
-          gh release create $env:GITHUB_REF_NAME (Get-ChildItem dist).FullName @flags
+          flags=(--title "$GITHUB_REF_NAME" --generate-notes --verify-tag)
+          case $GITHUB_REF_NAME in *-*) flags+=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* "${flags[@]}"

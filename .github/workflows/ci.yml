@@ -22,6 +22,11 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo test --locked
+      - name: Intel build
+        if: runner.os == 'macOS'
+        run: |
+          rustup target add x86_64-apple-darwin
+          cargo build --locked --target x86_64-apple-darwin
       - name: Credential Manager and registry tests
         if: runner.os == 'Windows'
         run: cargo test --locked -- --ignored

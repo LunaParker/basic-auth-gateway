@@ -28,7 +28,18 @@ Setting it up needs a terminal: you install the helper program, load the extensi
 
 ### 1. The native host
 
-**macOS.** Build from source: an unsigned downloaded binary is quarantined and Gatekeeper blocks it.
+**macOS.** Download the host for your Mac from the latest release: `basic-auth-gateway-macos-arm64` for Apple silicon, or `basic-auth-gateway-macos-x86_64` for Intel (About This Mac shows which chip you have). The binary isn't signed, so macOS quarantines a copy downloaded in the browser and Gatekeeper won't run it. In Terminal, clear the quarantine, make the file executable and install it:
+
+```sh
+cd ~/Downloads
+xattr -c basic-auth-gateway-macos-arm64
+chmod +x basic-auth-gateway-macos-arm64
+./basic-auth-gateway-macos-arm64 install
+```
+
+On an Intel Mac, use the `x86_64` name. To check the download, save the release's `SHA256SUMS` beside it and run `shasum -a 256 -c SHA256SUMS --ignore-missing`.
+
+Or build from source:
 
 ```sh
 xcode-select --install    # once, if the command line tools aren't installed
@@ -143,6 +154,6 @@ scripts/package-extension.sh   # both extension zips, into dist/ (needs zip and 
 
 `cargo test -- --ignored` also runs the tests that touch the real Keychain or Credential Manager. The manual checklist is in `docs/testing.md`.
 
-A `v*` tag builds a release: the Windows host and both zips. The tag must match the manifest's `version`, so bump it first.
+A `v*` tag builds a release: the Windows host, the macOS hosts for Apple silicon and Intel, both zips and a `SHA256SUMS`. The tag must match the manifest's `version`, so bump it first. The release also uploads the three hosts, with a `SHA256SUMS` of their own, to `https://files.lunaparker.dev/basic-auth-gateway/<tag>/`, and refuses a tag that is already there. The upload needs the repo secrets `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`, from an R2 API token with Object Read & Write on the `lunaparker` bucket only.
 
 `store/render.sh` renders the Chrome Web Store screenshots into `store/screenshots/` from the real options page and `store/mock.js`; set `CHROME` to a full Chrome or Chromium binary (chrome-headless-shell lacks the system monospace font). `icon/wordmark.py <Rubik[wght].ttf>` rebuilds the README wordmark as outlines (needs `fonttools` and `uharfbuzz`).
