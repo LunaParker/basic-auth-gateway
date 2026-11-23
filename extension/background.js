@@ -35,15 +35,11 @@ async function respond(details) {
   return response;
 }
 
-chrome.webRequest.onAuthRequired.addListener(
-  (details, callback) => {
-    respond(details).then(callback, () => callback({}));
-  },
-  FILTER,
-  ['asyncBlocking'],
-);
+function onAuthRequired(details, callback) {
+  respond(details).then(callback, () => callback({}));
+}
 
-chrome.webRequest.onCompleted.addListener((details) => {
+function onCompleted(details) {
   challenges
     .finished(details.requestId, details.statusCode)
     .then((worked) => {
@@ -52,11 +48,31 @@ chrome.webRequest.onCompleted.addListener((details) => {
       for (const profileId of worked) state.forgetRefusal(profileId).catch(() => {});
     })
     .catch(() => {});
-}, FILTER);
+}
 
-chrome.webRequest.onErrorOccurred.addListener((details) => {
+function onErrorOccurred(details) {
   challenges.forget(details.requestId).catch(() => {});
-}, FILTER);
+}
+
+function listen() {
+  chrome.webRequest.onAuthRequired.addListener(onAuthRequired, FILTER, ['asyncBlocking']);
+  chrome.webRequest.onCompleted.addListener(onCompleted, FILTER);
+  chrome.webRequest.onErrorOccurred.addListener(onErrorOccurred, FILTER);
+}
+listen();
+
+// The browser refuses webRequest listeners while the extension has no host access, as on a fresh install,
+// and never retries them, so the first grant after such a start registers them again.
+const startedWithoutAccess = chrome.permissions.getAll().then(({ origins = [] }) => !origins.length, () => false);
+let relistened = false;
+chrome.permissions.onAdded.addListener(async ({ origins = [] }) => {
+  if (!origins.length || !(await startedWithoutAccess) || relistened) return;
+  relistened = true;
+  chrome.webRequest.onAuthRequired.removeListener(onAuthRequired);
+  chrome.webRequest.onCompleted.removeListener(onCompleted);
+  chrome.webRequest.onErrorOccurred.removeListener(onErrorOccurred);
+  listen();
+});
 
 // Only when no options page can be mid-save: browser start, and install or update.
 const reconcile = () => reconcileGrants({ permissions: chrome.permissions, loadProfiles: () => state.profiles() }).catch(() => {});

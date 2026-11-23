@@ -41,6 +41,7 @@ globalThis.chrome = {
       removed.push(...origins);
       return true;
     },
+    onAdded: on('added'),
   },
   action: {
     async setBadgeBackgroundColor() {},
@@ -86,6 +87,12 @@ test('a paused profile passes and the badge says so', async () => {
   assert.equal(badge.text, '!');
   assert.equal(badge.title, 'Basic Auth Gateway: Team is paused: open the options to finish');
   local.data.profiles[0].paused = null;
+});
+
+test('a worker that started with host access keeps its listeners when more is granted', async () => {
+  const auth = listeners.auth;
+  await listeners.added({ origins: ['https://*.stage.example.com/*'], permissions: [] });
+  assert.equal(listeners.auth, auth);
 });
 
 test('browser start and install remove host access no profile needs', async () => {

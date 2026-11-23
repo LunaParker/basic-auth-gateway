@@ -90,3 +90,9 @@ Straight after step 8, go back to `https://example.com` and run the same `fetch`
 On the options page, open DevTools and run `document.body.onclick = () => chrome.permissions.request({ origins: ['https://example.org/*'] })`, click the page and allow the access. If you granted example.org before (for example in step 5), the browser re-grants it without asking; that's expected. Restart the browser, open the options page again and run `chrome.permissions.getAll().then((p) => p.origins)` in its console.
 
 - Expected: `https://example.org/*` is gone and every profile's hosts are still listed.
+
+## 12. A fresh install answers without a restart
+
+Remove the extension and load it unpacked again, so it starts with no host access. Import `examples/example.preset.json` and allow the access the browser asks for. The httpbin password is still stored, so the card shows **Paused**; choose **Use stored password**. Then open the URL from step 1 in a new window, without restarting the browser or reloading the extension.
+
+- Expected: the page shows `"authenticated": true` with no prompt. The browser refuses webRequest listeners from a worker that starts with no host access, so the worker registers them again at the first grant; if this step gets the prompt, that's broken.
