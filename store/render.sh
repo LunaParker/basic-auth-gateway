@@ -1,5 +1,6 @@
 #!/bin/sh
-# Renders the Chrome Web Store screenshots into store/screenshots/ from the real options page plus store/mock.js.
+# Renders the Chrome Web Store screenshots into store/screenshots/ from the real options page plus store/mock.js,
+# and the small promo tile into store/promo/.
 # Needs CHROME set to a full Chrome or Chromium binary (not chrome-headless-shell), python3, perl and network access for Rubik.
 set -eu
 # The refusal time and date format in the mock must not depend on the machine.
@@ -50,3 +51,7 @@ for page in "$root"/store/[0-9]-*.html; do
   shoot --window-size=1280,800 --screenshot="$out/$name.png" "http://127.0.0.1:$port/store/$name.html"
   echo "$out/$name.png"
 done
+
+mkdir -p "$root/store/promo"
+shoot --window-size=440,280 --screenshot="$root/store/promo/small-tile.png" "http://127.0.0.1:$port/store/promo-small.html"
+echo "$root/store/promo/small-tile.png"
