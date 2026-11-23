@@ -56,11 +56,11 @@ basic-auth-gateway install
 
 ### 2. The extension
 
-1. Clone this repo, or unzip `basic-auth-gateway-extension-<version>.zip` from a release into a folder you'll keep (the browser loads it from there). The release's `basic-auth-gateway-store-<version>.zip` is the Chrome Web Store upload: it has no manifest key, so loaded unpacked it gets an ID the host doesn't allow.
+1. Clone this repo, or unzip `basic-auth-gateway-extension-<version>.zip` from a release into a folder you'll keep (the browser loads it from there). The release's `basic-auth-gateway-store-<version>.zip` is the Chrome Web Store upload: the store refuses a manifest key and signs the item with its own, so loaded unpacked that zip gets an ID the host doesn't allow.
 2. Open `brave://extensions` (or `chrome://extensions`, `edge://extensions`) and turn on Developer mode.
 3. Choose **Load unpacked** and pick the `extension` folder, or the folder you unzipped into.
 
-The extension's ID is always `cedpamncfemimokbhhadbhnelggebcdn`, which is the ID the host allows. To update, `git pull` and press the extension's reload button.
+The extension's ID is always `djheidmbcimneicefamggggpkchbepnn`, the ID the host allows. It's the Chrome Web Store item's ID: the manifest carries the store's public key, so an unpacked build and the store build share it. To update, `git pull` and press the extension's reload button.
 
 ### 3. A profile and a password
 

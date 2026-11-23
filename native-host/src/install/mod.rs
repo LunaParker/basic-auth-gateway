@@ -9,8 +9,8 @@ pub mod apply;
 pub mod registry;
 
 pub const HOST_NAME: &str = "dev.lunaparker.basic_auth_gateway";
-/// ID of the extension whose public key is in `extension/manifest.json`.
-pub const DEFAULT_EXTENSION_ID: &str = "cedpamncfemimokbhhadbhnelggebcdn";
+/// The Chrome Web Store item's ID; the store's public key in `extension/manifest.json` gives unpacked builds the same one.
+pub const DEFAULT_EXTENSION_ID: &str = "djheidmbcimneicefamggggpkchbepnn";
 const DESCRIPTION: &str = "Answers HTTP basic-auth challenges from the OS credential store";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

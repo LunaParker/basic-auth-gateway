@@ -3,7 +3,7 @@
   "name": "Basic Auth Gateway",
   "version": "0.1.0",
   "description": "Answers HTTP Basic Auth challenges for allowlisted hosts with a password from the OS credential store.",
-  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA054vNrtGRHqkIHOgK2d3WWC7lrYsenuRp83ytg3tP55Wr571gkyXC9X/zGcm9PhtR/ULl0b3u9mvWmsrj1KUVN6mHiw6DMTsllcBKO+uxHNdbmrkrUtNJnVAY0tObqB89UlBybsaNBAqpZPoe1ytw9TTEnsVZelnwvCqwebi9bNnCFSRqwmbl3u/kz82MBMXGpSZRRVmiXiNUpJpuUv/m9uxKyAOfxVzEY+r9NLwVP7fnvrSmTxyXkPJ2HLQjwaE3tU3RSl741yAIF8pP3GmbCmTl/5ucXgyJiQBUoAsKZx27brIeDVE5XEWcBLm7HHzMbTYrmkbHWt/CRcrxRPLKwIDAQAB",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAo8duePcZYblo8k82raP5PGC++mLBRTRgM3Po2RXmp+QmWuNY542RVGdmK+Pw9I3v80kkeqgxnv0qA2qWxTi23cyc6aiOjqfg63WwHVu6w0JSSgWiIlF+q+VsHqFQcye24/wMKrZjbcmmmSIIYFmqjHiMxMKgf43FNC6bCLhTbtmqI1kCPj4INEPt6Tus3AOV7dXOFExgdL+tLhHWy8ih2mxvq/mp8OTmbn2Li6rKT20LCUnEDYm+3Db3mPZFJ+k5Dh+gZ+sDWqlfvbuvQgvdT/1mOTL0wM9hTSV3wZ5rv2D8OCbL2a8iPRltTMKQ7N3b5WHSgMVYe0/mWvA//VzlgwIDAQAB",
   "minimum_chrome_version": "120",
   "permissions": ["webRequest", "webRequestAuthProvider", "nativeMessaging", "storage"],
   "optional_host_permissions": ["https://*/*"],
