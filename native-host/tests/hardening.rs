@@ -19,6 +19,15 @@ fn version_with_injection(host: &Path, library: &Path) -> String {
     String::from_utf8(output.stdout).unwrap()
 }
 
+/// macOS enforces the hardened runtime only while System Integrity Protection is on.
+fn protection_is_on() -> bool {
+    let output = Command::new("/usr/bin/csrutil")
+        .arg("status")
+        .output()
+        .unwrap();
+    String::from_utf8_lossy(&output.stdout).contains("status: enabled")
+}
+
 #[test]
 fn a_hardened_copy_ignores_injected_libraries() {
     let dir = tempfile::tempdir().unwrap();
@@ -43,8 +52,8 @@ fn a_hardened_copy_ignores_injected_libraries() {
 
     signing::harden(&host).unwrap();
     let version = version_with_injection(&host, &library);
-    assert!(!version.contains(MARK), "{version}");
-    assert!(version.starts_with("basic-auth-gateway "));
+    assert_eq!(version.contains(MARK), !protection_is_on(), "{version}");
+    assert!(version.contains("basic-auth-gateway "));
 }
 
 #[test]
