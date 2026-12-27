@@ -177,3 +177,7 @@ A `v*` tag builds a release: the Windows host, the macOS hosts for Apple silicon
 Workflows pin every action to a commit SHA, and the repo refuses an unpinned one. `native-host/rust-toolchain.toml` pins the compiler for CI, releases and local builds.
 
 `store/render.sh` renders the Chrome Web Store screenshots into `store/screenshots/` from the real options page and `store/mock.js`, and the 440x280 promo tile into `store/promo/`; set `CHROME` to a full Chrome or Chromium binary (chrome-headless-shell lacks the system monospace font). `icon/wordmark.py <Rubik[wght].ttf>` rebuilds the README wordmark as outlines (needs `fonttools` and `uharfbuzz`).
+
+## Licence
+
+[MIT](LICENSE).
