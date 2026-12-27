@@ -16,6 +16,7 @@ const BROWSERS: [(&str, &[&str]); 3] = [
             "com.brave.Browser",
             "com.brave.Browser.beta",
             "com.brave.Browser.nightly",
+            "com.brave.Browser.origin",
         ],
     ),
     ("EQHXZ8M8AV", &["com.google.Chrome"]),
