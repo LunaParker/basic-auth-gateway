@@ -7,6 +7,8 @@ use serde_json::json;
 pub mod apply;
 #[cfg(windows)]
 pub mod registry;
+#[cfg(target_os = "macos")]
+pub mod signing;
 
 pub const HOST_NAME: &str = "dev.lunaparker.basic_auth_gateway";
 /// The Chrome Web Store item's ID; the store's public key in `extension/manifest.json` gives unpacked builds the same one.

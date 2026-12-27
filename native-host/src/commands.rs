@@ -60,6 +60,9 @@ fn install_cmd(extension_id: &str) -> Result<(), String> {
     let exe = env::current_exe().map_err(|err| format!("cannot find this binary: {err}"))?;
     let report = apply::install(&layout, &exe, extension_id, registry().as_mut())
         .map_err(|err| format!("install failed: {err}"))?;
+    #[cfg(target_os = "macos")]
+    install::signing::harden(&layout.binary)
+        .map_err(|err| format!("installed, but could not protect the host: {err}"))?;
     println!("Installed {}", layout.binary.display());
     println!("Allowed extension: {extension_id}");
     if !report.not_installed.is_empty() {
@@ -89,7 +92,7 @@ fn renew_as_the_installed_copy(layout: &Layout) {
     let done = Process::new(&layout.binary).arg("renew").status();
     if !done.is_ok_and(|status| status.success()) {
         eprintln!(
-            "Some passwords were not renewed. Run \"{}\" renew, or set them again.",
+            "If you refused a Keychain prompt, \"{}\" renew asks again.",
             layout.binary.display()
         );
     }
@@ -108,7 +111,10 @@ fn renew_cmd() -> Result<(), String> {
         println!("Renewed the stored passwords.");
         return Ok(());
     }
-    Err("an older build may still be able to read the passwords above".to_string())
+    Err(
+        "set the passwords above again: older builds may still read them, or they may be gone"
+            .to_string(),
+    )
 }
 
 /// Reads and stores each password again; returns the ones that failed, with why.
