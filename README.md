@@ -13,7 +13,7 @@ A small helper program keeps the password in your computer's own password store 
 
 ![The extension's settings page: the helper program is connected, and one profile covers a team's DEV and staging sites.](store/screenshots/1-options.png)
 
-Setting it up needs a terminal: you install the helper program, load the extension into your browser, then add your team's settings and the password. [Install](#install) has the steps. The rest of this page is the technical detail.
+Setting it up needs a terminal: you install the helper program, add the extension to your browser, then add your team's settings and the password. [Install](#install) has the steps. The rest of this page is the technical detail.
 
 ## How it works
 
@@ -65,11 +65,15 @@ basic-auth-gateway install
 
 ### 2. The extension
 
-1. Clone this repo, or unzip `basic-auth-gateway-extension-<version>.zip` from a release into a folder you'll keep (the browser loads it from there). The release's `basic-auth-gateway-store-<version>.zip` is the Chrome Web Store upload: the store refuses a manifest key and signs the item with its own, so loaded unpacked that zip gets an ID the host doesn't allow.
-2. Open `brave://extensions` (or `chrome://extensions`, `edge://extensions`) and turn on Developer mode.
-3. Choose **Load unpacked** and pick the `extension` folder, or the folder you unzipped into.
+Install [Basic Auth Gateway from the Chrome Web Store](https://chromewebstore.google.com/detail/basic-auth-gateway/djheidmbcimneicefamggggpkchbepnn). It works in Brave, Chrome and Edge, and updates itself.
 
-The extension's ID is always `djheidmbcimneicefamggggpkchbepnn`, the ID the host allows. It's the Chrome Web Store item's ID: the manifest carries the store's public key, so an unpacked build and the store build share it. To update, `git pull` and press the extension's reload button.
+To work on the extension, load it from a clone instead:
+
+1. Remove the store copy. Both have the ID `djheidmbcimneicefamggggpkchbepnn`, the only one the host allows, because the manifest carries the store's public key.
+2. Open `brave://extensions` (or `chrome://extensions`, `edge://extensions`) and turn on Developer mode.
+3. Choose **Load unpacked** and pick the `extension` folder. After a `git pull`, press the extension's reload button.
+
+Load only a clone you trust: the host can't tell an unpacked build from the store's.
 
 ### 3. A profile and a password
 
@@ -163,12 +167,12 @@ A fork with its own extension key has its own ID. Put the fork's public key in `
 ```sh
 cd native-host && cargo test   # the host
 npm test                       # the extension (Node 22 or later, no dependencies)
-scripts/package-extension.sh   # both extension zips, into dist/ (needs zip and jq)
+scripts/package-extension.sh   # the Chrome Web Store zip, into dist/ (needs zip and jq)
 ```
 
 `cargo test -- --ignored` also runs the tests that touch the real Keychain or Credential Manager. The manual checklist is in `docs/testing.md`.
 
-A `v*` tag builds a release: the Windows host, the macOS hosts for Apple silicon and Intel, both zips and a `SHA256SUMS`. The tag must match the manifest's `version`, so bump it first. The release also uploads the three hosts, with a `SHA256SUMS` of their own, to `https://files.lunaparker.dev/basic-auth-gateway/<tag>/`, and refuses a tag that is already there. The upload needs the secrets `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` in the `release` environment, which only `v*` tags can use, from an R2 API token with Object Read & Write on the `lunaparker` bucket only.
+A `v*` tag builds a release: the Windows host, the macOS hosts for Apple silicon and Intel, the Chrome Web Store zip and a `SHA256SUMS`. The tag must match the manifest's `version`, so bump it first. The release also uploads the three hosts, with a `SHA256SUMS` of their own, to `https://files.lunaparker.dev/basic-auth-gateway/<tag>/`, and refuses a tag that is already there. The upload needs the secrets `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` in the `release` environment, which only `v*` tags can use, from an R2 API token with Object Read & Write on the `lunaparker` bucket only.
 
 Workflows pin every action to a commit SHA, and the repo refuses an unpinned one. `native-host/rust-toolchain.toml` pins the compiler for CI, releases and local builds.
 
