@@ -77,6 +77,9 @@ chrome.permissions.onAdded.addListener(async ({ origins = [] }) => {
 // Only when no options page can be mid-save: browser start, and install or update.
 const reconcile = () => reconcileGrants({ permissions: chrome.permissions, loadProfiles: () => state.profiles() }).catch(() => {});
 chrome.runtime.onStartup.addListener(reconcile);
-chrome.runtime.onInstalled.addListener(reconcile);
+chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+  await reconcile();
+  if (reason === 'install') chrome.runtime.openOptionsPage();
+});
 
 chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage());

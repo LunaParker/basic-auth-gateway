@@ -64,7 +64,7 @@ The extension's ID is always `djheidmbcimneicefamggggpkchbepnn`, the ID the host
 
 ### 3. A profile and a password
 
-1. Click the extension's toolbar icon to open its options.
+1. The options page opens when you install the extension. Later, click its toolbar icon to open it.
 2. Either choose **Import preset…** and import your team's preset, or choose **Add profile** and fill in a name, username and hosts yourself. Then allow access to the hosts when the browser asks.
 3. Type the password into the dialog's password field or the profile's password field. It goes straight to the credential store; the page only ever shows whether one is set.
 
@@ -116,7 +116,7 @@ The icon shows nothing while things work. A `!` means the last challenge failed,
 |---|---|
 | Password refused by *host* | Set the current password for that profile. |
 | No password set for *profile* | Set one on the options page. |
-| Native host not installed | Run `basic-auth-gateway install`. |
+| Native host not installed | Download the host and run its `install` command: see [Install](#install). |
 | Native host does not allow this extension | Reinstall the host; a fork passes `--extension-id`. |
 | Native host needs updating | Install the host release that matches the extension. |
 | Native host timed out | On macOS, look for a Keychain prompt and choose Always Allow. |

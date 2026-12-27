@@ -27,7 +27,7 @@ Open `https://httpbin.org/basic-auth/user/not-the-password`.
 
 Run `basic-auth-gateway uninstall` (without `--purge`), restart the browser, and open the URL from step 1 in a new window. `uninstall` deletes the installed copy, so run the later `install` from the binary you first installed with, such as `~/.cargo/bin/basic-auth-gateway` or a release build.
 
-- Expected: the browser's own login prompt appears; cancel it. The badge shows `!` with "Native host not installed". The options page says the host is not installed.
+- Expected: the browser's own login prompt appears; cancel it. The badge shows `!` with "Native host not installed". The options page says the helper program isn't installed, and its link opens the download page in a new tab.
 - Run `basic-auth-gateway install` again and reload the options page: it reports the host as connected.
 
 ## 4. macOS only: the Keychain access list names the host
@@ -99,6 +99,6 @@ On the options page, open DevTools and run `document.body.onclick = () => chrome
 
 ## 12. A fresh install answers without a restart
 
-Remove the extension and load it unpacked again, so it starts with no host access. Import `examples/example.preset.json` and allow the access the browser asks for. The httpbin password is still stored, so the card shows **Paused**; choose **Use stored password**. Then open the URL from step 1 in a new window, without restarting the browser or reloading the extension.
+Remove the extension and load it unpacked again, so it starts with no host access. The options page should open by itself; it doesn't when the extension is only reloaded or updated. Import `examples/example.preset.json` and allow the access the browser asks for. The httpbin password is still stored, so the card shows **Paused**; choose **Use stored password**. Then open the URL from step 1 in a new window, without restarting the browser or reloading the extension.
 
 - Expected: the page shows `"authenticated": true` with no prompt. The browser refuses webRequest listeners from a worker that starts with no host access, so the worker registers them again at the first grant; if this step gets the prompt, that's broken.
