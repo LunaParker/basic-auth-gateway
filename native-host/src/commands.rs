@@ -196,7 +196,7 @@ pub fn format_status(
     for target in &layout.targets {
         let state = if registered.contains(&target.browser) {
             "registered"
-        } else if target.profile_dir.is_dir() {
+        } else if target.installed() {
             "not registered"
         } else {
             "not installed"
@@ -222,7 +222,7 @@ mod tests {
     fn status_lists_binary_browsers_and_profiles() {
         let home = tempfile::tempdir().unwrap();
         let layout = install::macos_layout(home.path());
-        fs::create_dir_all(&layout.targets[1].profile_dir).unwrap();
+        fs::create_dir_all(&layout.targets[1].marker).unwrap();
         let profiles = Ok(vec!["a".to_string(), "b".to_string()]);
         let text = format_status(&layout, &[Browser::Brave], "memory", &profiles);
         assert!(text.starts_with(&format!(

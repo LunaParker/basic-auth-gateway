@@ -2,7 +2,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use super::{Browser, Layout, Registration, manifest_json};
+use super::{Browser, Layout, Registration, Target, manifest_json};
 
 /// Registry access, behind a trait so tests can use a map.
 pub trait Registry {
@@ -56,12 +56,9 @@ pub fn install(
     if let Some(shared) = &layout.shared_manifest {
         fs::write(shared, &manifest)?;
     }
-    let mut report = InstallReport::default();
-    for target in &layout.targets {
-        if !target.profile_dir.is_dir() {
-            report.not_installed.push(target.browser);
-            continue;
-        }
+    let (installed, absent): (Vec<_>, Vec<_>) =
+        layout.targets.iter().partition(|target| target.installed());
+    for target in &installed {
         match &target.registration {
             Registration::ManifestFile(path) => {
                 if let Some(parent) = path.parent() {
@@ -76,24 +73,36 @@ pub fn install(
                 registry.set_default(key, &shared.to_string_lossy())?;
             }
         }
-        report.registered.push(target.browser);
+        if let Some(former) = &target.former {
+            unregister(former, registry)?;
+        }
     }
-    Ok(report)
+    Ok(InstallReport {
+        registered: browsers(&installed),
+        not_installed: browsers(&absent),
+    })
 }
 
 pub fn uninstall(layout: &Layout, registry: &mut dyn Registry) -> io::Result<UninstallReport> {
-    let mut report = UninstallReport::default();
+    // Browsers can share a place, so note who is registered before removing anything.
+    let found: Vec<_> = layout
+        .targets
+        .iter()
+        .filter(|target| in_place(&target.registration, registry))
+        .collect();
+    let installed: Vec<_> = found.iter().copied().filter(|t| t.installed()).collect();
+    let mut report = UninstallReport {
+        unregistered: browsers(if installed.is_empty() {
+            &found
+        } else {
+            &installed
+        }),
+        ..Default::default()
+    };
     for target in &layout.targets {
-        let removed = match &target.registration {
-            Registration::ManifestFile(path) => remove_if_present(path)?,
-            Registration::RegistryKey(key) => {
-                let present = registry.get_default(key)?.is_some();
-                registry.delete(key)?;
-                present
-            }
-        };
-        if removed {
-            report.unregistered.push(target.browser);
+        unregister(&target.registration, registry)?;
+        if let Some(former) = &target.former {
+            unregister(former, registry)?;
         }
     }
     let mut paths = vec![
@@ -112,17 +121,32 @@ pub fn uninstall(layout: &Layout, registry: &mut dyn Registry) -> io::Result<Uni
     Ok(report)
 }
 
-/// Browsers whose registration is in place.
+/// Installed browsers whose registration is in place.
 pub fn registered(layout: &Layout, registry: &dyn Registry) -> Vec<Browser> {
     layout
         .targets
         .iter()
-        .filter(|target| match &target.registration {
-            Registration::ManifestFile(path) => path.is_file(),
-            Registration::RegistryKey(key) => matches!(registry.get_default(key), Ok(Some(_))),
-        })
+        .filter(|target| target.installed() && in_place(&target.registration, registry))
         .map(|target| target.browser)
         .collect()
+}
+
+fn browsers(targets: &[&Target]) -> Vec<Browser> {
+    targets.iter().map(|target| target.browser).collect()
+}
+
+fn in_place(registration: &Registration, registry: &dyn Registry) -> bool {
+    match registration {
+        Registration::ManifestFile(path) => path.is_file(),
+        Registration::RegistryKey(key) => matches!(registry.get_default(key), Ok(Some(_))),
+    }
+}
+
+fn unregister(registration: &Registration, registry: &mut dyn Registry) -> io::Result<()> {
+    match registration {
+        Registration::ManifestFile(path) => remove_if_present(path).map(|_| ()),
+        Registration::RegistryKey(key) => registry.delete(key),
+    }
 }
 
 pub fn same_file(a: &Path, b: &Path) -> bool {
@@ -220,6 +244,12 @@ mod tests {
         }
     }
 
+    /// Any file or folder at the marker counts as an installed browser.
+    fn mark_installed(layout: &Layout, browser: Browser) {
+        let target = layout.targets.iter().find(|t| t.browser == browser);
+        fs::create_dir_all(&target.unwrap().marker).unwrap();
+    }
+
     fn dir_names(dir: &Path) -> Vec<String> {
         let mut names: Vec<_> = fs::read_dir(dir)
             .unwrap()
@@ -233,8 +263,8 @@ mod tests {
     fn macos_install_registers_only_present_browsers() {
         let home = tempfile::tempdir().unwrap();
         let layout = macos_layout(home.path());
-        fs::create_dir_all(&layout.targets[0].profile_dir).unwrap();
-        fs::create_dir_all(&layout.targets[1].profile_dir).unwrap();
+        mark_installed(&layout, Browser::Brave);
+        mark_installed(&layout, Browser::Chrome);
         let report = install(&layout, &fake_exe(home.path(), "v1"), ID, &mut NoRegistry).unwrap();
         assert_eq!(report.registered, [Browser::Brave, Browser::Chrome]);
         assert_eq!(report.not_installed, [Browser::Edge]);
@@ -248,6 +278,75 @@ mod tests {
             registered(&layout, &NoRegistry),
             [Browser::Brave, Browser::Chrome]
         );
+    }
+
+    #[test]
+    fn brave_without_chrome_is_registered_where_brave_looks() {
+        let home = tempfile::tempdir().unwrap();
+        let layout = macos_layout(home.path());
+        mark_installed(&layout, Browser::Brave);
+        let exe = fake_exe(home.path(), "v1");
+        // Twice: the first install creates Chrome's folder, which must not make Chrome look installed.
+        for _ in 0..2 {
+            let report = install(&layout, &exe, ID, &mut NoRegistry).unwrap();
+            assert_eq!(report.registered, [Browser::Brave]);
+            assert_eq!(report.not_installed, [Browser::Chrome, Browser::Edge]);
+        }
+        let manifest = home.path().join(format!(
+            "Library/Application Support/Google/Chrome/NativeMessagingHosts/{HOST_NAME}.json"
+        ));
+        assert!(manifest.is_file());
+        assert_eq!(registered(&layout, &NoRegistry), [Browser::Brave]);
+        let report = uninstall(&layout, &mut NoRegistry).unwrap();
+        assert_eq!(report.unregistered, [Browser::Brave]);
+        assert!(!manifest.exists());
+    }
+
+    #[test]
+    fn install_and_uninstall_clear_the_place_v0_1_0_registered_brave() {
+        let home = tempfile::tempdir().unwrap();
+        let layout = macos_layout(home.path());
+        mark_installed(&layout, Browser::Brave);
+        let old = home.path().join(format!(
+            "Library/Application Support/BraveSoftware/Brave-Browser/NativeMessagingHosts/{HOST_NAME}.json"
+        ));
+        let leave_old = || {
+            fs::create_dir_all(old.parent().unwrap()).unwrap();
+            fs::write(&old, "{}").unwrap();
+        };
+        leave_old();
+        assert!(registered(&layout, &NoRegistry).is_empty());
+        install(&layout, &fake_exe(home.path(), "v1"), ID, &mut NoRegistry).unwrap();
+        assert!(!old.exists());
+        leave_old();
+        uninstall(&layout, &mut NoRegistry).unwrap();
+        assert!(!old.exists());
+
+        let base = tempfile::tempdir().unwrap();
+        let layout = windows_layout(base.path());
+        mark_installed(&layout, Browser::Brave);
+        let old = format!(r"Software\BraveSoftware\Brave-Browser\NativeMessagingHosts\{HOST_NAME}");
+        let mut registry = FakeRegistry::default();
+        registry.set_default(&old, "old.json").unwrap();
+        assert!(registered(&layout, &registry).is_empty());
+        install(&layout, &fake_exe(base.path(), "v1"), ID, &mut registry).unwrap();
+        assert!(!registry.0.contains_key(&old));
+        registry.set_default(&old, "old.json").unwrap();
+        uninstall(&layout, &mut registry).unwrap();
+        assert!(registry.0.is_empty());
+    }
+
+    #[test]
+    fn uninstall_reports_a_registration_left_by_a_browser_since_removed() {
+        let base = tempfile::tempdir().unwrap();
+        let layout = windows_layout(base.path());
+        mark_installed(&layout, Browser::Edge);
+        let mut registry = FakeRegistry::default();
+        install(&layout, &fake_exe(base.path(), "v1"), ID, &mut registry).unwrap();
+        fs::remove_dir(&layout.targets[2].marker).unwrap();
+        let report = uninstall(&layout, &mut registry).unwrap();
+        assert_eq!(report.unregistered, [Browser::Edge]);
+        assert!(registry.0.is_empty());
     }
 
     #[test]
@@ -273,13 +372,13 @@ mod tests {
     fn windows_install_writes_one_manifest_and_a_key_per_present_browser() {
         let base = tempfile::tempdir().unwrap();
         let layout = windows_layout(base.path());
-        fs::create_dir_all(&layout.targets[0].profile_dir).unwrap();
+        mark_installed(&layout, Browser::Brave);
         let mut registry = FakeRegistry::default();
         let report = install(&layout, &fake_exe(base.path(), "v1"), ID, &mut registry).unwrap();
         assert_eq!(report.registered, [Browser::Brave]);
         let shared = layout.shared_manifest.clone().unwrap();
         assert!(shared.is_file());
-        let key = format!(r"Software\BraveSoftware\Brave-Browser\NativeMessagingHosts\{HOST_NAME}");
+        let key = format!(r"Software\Google\Chrome\NativeMessagingHosts\{HOST_NAME}");
         assert_eq!(
             registry.0.get(&key),
             Some(&shared.to_string_lossy().into_owned())
@@ -292,7 +391,7 @@ mod tests {
     fn uninstall_removes_what_install_created() {
         let home = tempfile::tempdir().unwrap();
         let layout = macos_layout(home.path());
-        fs::create_dir_all(&layout.targets[0].profile_dir).unwrap();
+        mark_installed(&layout, Browser::Brave);
         install(&layout, &fake_exe(home.path(), "v1"), ID, &mut NoRegistry).unwrap();
         let report = uninstall(&layout, &mut NoRegistry).unwrap();
         assert_eq!(report.unregistered, [Browser::Brave]);
@@ -302,7 +401,7 @@ mod tests {
 
         let base = tempfile::tempdir().unwrap();
         let layout = windows_layout(base.path());
-        fs::create_dir_all(&layout.targets[2].profile_dir).unwrap();
+        mark_installed(&layout, Browser::Edge);
         let mut registry = FakeRegistry::default();
         install(&layout, &fake_exe(base.path(), "v1"), ID, &mut registry).unwrap();
         let report = uninstall(&layout, &mut registry).unwrap();
