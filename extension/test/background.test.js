@@ -18,6 +18,7 @@ const listeners = {};
 const on = (name) => ({ addListener: (listener) => { listeners[name] = listener; } });
 const sent = [];
 const removed = [];
+const opened = []; // how much stale access was already removed each time the options page opened
 const badge = { text: '', title: '' };
 const local = area({
   profiles: [{ id: 'team', label: 'Team', username: 'u', presetHosts: ['*.dev.example.com'], extraHosts: [], rev: 1, paused: null }],
@@ -30,7 +31,9 @@ globalThis.chrome = {
       sent.push(message.op);
       return message.op === 'hello' ? { ok: true, version: 'test', protocol: 1, store: 'memory' } : { ok: true, password: 'pw' };
     },
-    openOptionsPage() {},
+    openOptionsPage() {
+      opened.push(removed.length);
+    },
     onStartup: on('startup'),
     onInstalled: on('installed'),
   },
@@ -98,7 +101,20 @@ test('a worker that started with host access keeps its listeners when more is gr
 test('browser start and install remove host access no profile needs', async () => {
   for (const event of ['startup', 'installed']) {
     removed.length = 0;
-    await listeners[event]();
+    await listeners[event]({ reason: 'update' });
     assert.deepEqual(removed, ['https://stale.example.org/*'], event);
   }
+});
+
+test('only a first install opens the options page, once the leftover-access check is done', async () => {
+  opened.length = 0;
+  for (const reason of ['update', 'chrome_update']) {
+    listeners.installed({ reason });
+    await settle();
+  }
+  assert.deepEqual(opened, []);
+  removed.length = 0;
+  listeners.installed({ reason: 'install' });
+  await settle();
+  assert.deepEqual(opened, [1]);
 });

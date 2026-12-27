@@ -339,7 +339,7 @@ Soft but restrained. Cards and banners use 8px; the card header band follows wit
 Pill, 12px weight 500, 2px 10px padding. **Neutral** (New, No change): card surface, hairline border, grey text. **Bad** (Refused, No password): red on red tint, no border. **Warn** (Paused, Changes): amber on amber tint. In a profile header the order is Paused, Refused, No password. **Good**: green on green tint, defined in the stylesheet but not currently used by the page.
 
 ### Status banner
-Full-width row, 8px radius, 10px 16px padding, with a 10px dot in the current text colour. Info (checking): grey on header grey. Ok (connected): green on green tint. Problem: red on red tint. It is a polite status region; text always names the state.
+Full-width row, 8px radius, 10px 16px padding, with a 10px dot in the current text colour. Info (checking): grey on header grey. Ok (connected): green on green tint. Problem: red on red tint. It is a polite status region; text always names the state. When the helper program is missing or doesn't match, the sentence carries one violet link to the download page; the sentence and link wrap as one block beside the dot.
 
 ### Host chips
 Wrapping row, 6px gaps. Each chip is a 14px pill with a hairline border, 2px 10px padding, mono 12.5px host rule; chips are read-only (hosts change in the dialog). An empty group is hidden, and a profile with no preset hosts titles its list "Hosts". Lists are titled with a 12px grey list label.

@@ -17,19 +17,13 @@ import {
 import { importPreset, saveProfile, setPassword, storedCredentials, useStoredPassword } from '../lib/flows.js';
 import { HostError, createHostClient } from '../lib/host.js';
 import { rulesOf } from '../lib/match.js';
+import { HOST_PAGE, HOST_PROBLEMS, linkParts } from '../lib/problems.js';
 import { createState } from '../lib/state.js';
 
 const host = createHostClient({ send: (name, message) => chrome.runtime.sendNativeMessage(name, message) });
 const state = createState(chrome.storage.local);
 const $ = (selector, root = document) => root.querySelector(selector);
 
-const HOST_PROBLEMS = {
-  'host-missing': 'The native host is not installed. Run "basic-auth-gateway install", then reload this page.',
-  'host-forbidden': "The native host does not allow this extension. Reinstall it with this extension's ID.",
-  'host-outdated': 'The native host speaks a different protocol version. Install the matching release.',
-  timeout: 'The native host did not answer. Check for a Keychain prompt.',
-  'host-error': 'The native host reported an error.',
-};
 const STORES = { 'macos-keychain': 'macOS Keychain', 'windows-credential-manager': 'Windows Credential Manager' };
 
 let pendingImport = null;
@@ -56,6 +50,21 @@ function el(tag, className, text) {
   return node;
 }
 
+function showHostProblem(error) {
+  const status = $('#host-status');
+  const { before, link, after } = linkParts(problem(error));
+  // One child, so the banner's flex row keeps the sentence and its link together.
+  const sentence = el('span', '', before);
+  if (link) {
+    const anchor = el('a', '', link);
+    anchor.href = HOST_PAGE;
+    anchor.target = '_blank';
+    sentence.append(anchor, after);
+  }
+  status.replaceChildren(sentence);
+  status.dataset.tone = 'problem';
+}
+
 async function checkHost() {
   const status = $('#host-status');
   try {
@@ -63,7 +72,7 @@ async function checkHost() {
     say(status, `Native host ${hello.version} is connected (${STORES[hello.store] ?? hello.store}).`, 'ok');
     return true;
   } catch (error) {
-    say(status, problem(error), 'problem');
+    showHostProblem(error);
     return false;
   }
 }
@@ -556,4 +565,4 @@ form.addEventListener('submit', (event) => {
     });
 });
 
-render().catch((error) => say($('#host-status'), problem(error), 'problem'));
+render().catch(showHostProblem);
