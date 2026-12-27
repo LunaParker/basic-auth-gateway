@@ -16,3 +16,9 @@ export function linkParts(text) {
   const [before, after] = text.split(GET_HOST);
   return after === undefined ? { before } : { before, link: GET_HOST, after };
 }
+
+export function accessText(missing, total) {
+  return missing === total
+    ? "No access: the browser hasn't allowed this extension on this profile's hosts, so it can't sign you in there."
+    : `Partial access: the browser hasn't allowed this extension on ${missing} of this profile's ${total} hosts, so it can't sign you in there.`;
+}

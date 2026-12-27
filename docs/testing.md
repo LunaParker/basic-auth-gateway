@@ -99,7 +99,13 @@ On the options page, open DevTools and run `document.body.onclick = () => chrome
 
 - Expected: `https://example.org/*` is gone and every profile's hosts are still listed.
 
-## 12. A fresh install answers without a restart
+## 12. A profile without site access says so
+
+On the extension's details page (`brave://extensions`, then **Details**), turn off site access for httpbin.org. Reload the options page.
+
+- Expected: the httpbin card has a **Needs access** badge and an alert. The URL from step 1 gets the browser's own prompt. Choose **Allow access** on the card and accept: the alert goes, and step 1 works again without a restart.
+
+## 13. A fresh install answers without a restart
 
 Remove the extension and load it unpacked again, so it starts with no host access. The options page should open by itself; it doesn't when the extension is only reloaded or updated. Import `examples/example.preset.json` and allow the access the browser asks for. The httpbin password is still stored, so the card shows **Paused**; choose **Use stored password**. Then open the URL from step 1 in a new window, without restarting the browser or reloading the extension.
 

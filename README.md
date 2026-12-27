@@ -83,6 +83,8 @@ Load only a clone you trust: the host can't tell an unpacked build from the stor
 
 A profile's **Edit** button changes its name, username and hosts; its ID stays fixed because the password is stored under it. **Export** and **Export all** download profiles as a preset file, without any password.
 
+A card that says **Needs access** belongs to a profile whose hosts the browser won't let the extension work on, for example after you move to another computer or turn off site access. The extension then never sees those sites ask for a login. Choose **Allow access** on the card.
+
 A profile is **paused** while a password typed in the dialog is being saved, if that save fails, or when it is new to this browser but a password is already stored under its ID on this computer (left by an earlier profile, a reinstall or another browser). A new profile also starts paused when the credential store can't be checked. A paused profile answers nothing until you set its password, or choose **Use stored password** on its card.
 
 From a terminal instead, run `set` through the installed copy so the macOS Keychain trusts the binary the browser starts:

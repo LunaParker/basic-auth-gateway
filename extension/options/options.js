@@ -14,10 +14,10 @@ import {
   splitHosts,
   validatePreset,
 } from '../lib/config.js';
-import { importPreset, saveProfile, setPassword, storedCredentials, useStoredPassword } from '../lib/flows.js';
+import { importPreset, missingOrigins, saveProfile, setPassword, storedCredentials, useStoredPassword } from '../lib/flows.js';
 import { HostError, createHostClient } from '../lib/host.js';
 import { rulesOf } from '../lib/match.js';
-import { HOST_PAGE, HOST_PROBLEMS, linkParts } from '../lib/problems.js';
+import { HOST_PAGE, HOST_PROBLEMS, accessText, linkParts } from '../lib/problems.js';
 import { createState } from '../lib/state.js';
 
 const host = createHostClient({ send: (name, message) => chrome.runtime.sendNativeMessage(name, message) });
@@ -129,7 +129,10 @@ async function renderProfile(profile, profiles, refusal, hostOk) {
   const card = $('#profile-template').content.firstElementChild.cloneNode(true);
   const message = $('.foot-alert', card);
   const footStatus = $('.foot-status', card);
-  const isSet = await passwordState(profile.id, hostOk);
+  const [isSet, missing] = await Promise.all([
+    passwordState(profile.id, hostOk),
+    missingOrigins(chrome.permissions, profile),
+  ]);
   passwordKnown.set(profile.id, isSet);
   card.setAttribute('aria-label', profile.label);
   card.dataset.profile = profile.id;
@@ -139,9 +142,30 @@ async function renderProfile(profile, profiles, refusal, hostOk) {
   $('.password-state', card).textContent = isSet === null ? 'Unknown while the host is unavailable' : isSet ? 'Set' : 'Not set';
 
   const badges = $('.badges', card);
+  if (missing.length) badges.append(el('span', 'badge warn', 'Needs access'));
   if (profile.paused) badges.append(el('span', 'badge warn', 'Paused'));
   if (refusal) badges.append(el('span', 'badge bad', 'Refused'));
   if (isSet === false) badges.append(el('span', 'badge bad', 'No password'));
+
+  if (missing.length) {
+    const access = $('.access-alert', card);
+    access.hidden = false;
+    $('.access-text', access).textContent = accessText(missing.length, originsFor([profile]).length);
+    $('.allow-access', access).addEventListener('click', async () => {
+      try {
+        // First, so the request runs inside the click's user gesture.
+        if (!(await chrome.permissions.request({ origins: missing }))) {
+          say(message, 'Access was not allowed, so this profile still needs it.', 'problem');
+          return;
+        }
+      } catch (error) {
+        say(message, `Could not ask for access: ${error.message}`, 'problem');
+        return;
+      }
+      flash = { profileId: profile.id, text: `The browser now allows ${profile.label} on all its hosts.`, tone: 'ok', focus: '.edit-profile', inFooter: true };
+      await render().catch(() => say(message, 'Access was allowed, but the page could not refresh. Reload it.', 'problem'));
+    });
+  }
 
   if (profile.paused) {
     const paused = $('.paused-alert', card);

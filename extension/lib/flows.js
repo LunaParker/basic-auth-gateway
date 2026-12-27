@@ -121,3 +121,15 @@ export async function reconcileGrants({ permissions, loadProfiles }) {
   if (extra.length) await permissions.remove({ origins: extra });
   return extra;
 }
+
+// Hosts of this profile the browser won't let the extension work on. Moving to another computer or turning
+// site access off leaves a profile without it, and then no login request ever reaches the extension.
+export async function missingOrigins(permissions, profile) {
+  const origins = originsFor([profile]);
+  try {
+    const allowed = await Promise.all(origins.map((origin) => permissions.contains({ origins: [origin] })));
+    return origins.filter((_origin, index) => !allowed[index]);
+  } catch {
+    return [];
+  }
+}

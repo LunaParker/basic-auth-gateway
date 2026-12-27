@@ -359,6 +359,9 @@ A native `<dialog>`, flat like the cards: 1px hairline border, 8px radius, no sh
 ### Paused alert
 A paused profile answers no login challenge until the user finishes something, and the alert says so at the top of its card body, above the refusal alert and the facts grid, with 12px below. Amber on amber tint, 4px radius, 8px 12px padding, no border; a wrapping row with 8px by 12px gaps, the text flexing from 20rem. The text opens with "Paused" and gives the reason in words (the last password save failed, a password is already stored under this ID on this computer, or the credential store couldn't be checked) and how to finish. When a stored password is known to exist, a secondary Use stored password button sits beside the text and wraps beneath it on a narrow card. It pairs with the amber Paused badge in the header.
 
+### Access alert
+The same amber alert, above the paused one, when the browser doesn't let the extension work on some or all of a profile's hosts. The text opens with "No access" or "Partial access" and says what that stops, with a secondary Allow access button beside it. It pairs with an amber Needs access badge.
+
 ### Facts grid
 Definition list of small grey terms over values (Username, Password, Last refusal), wrapping long values anywhere; the refusal fact is hidden when there is none and a red refusal alert (4px radius, red on tint) appears above the grid when one exists.
 

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { PAUSE, addProfile, editProfile, validatePreset } from '../lib/config.js';
 import {
   importPreset,
+  missingOrigins,
   reconcileGrants,
   releaseUnneeded,
   saveProfile,
@@ -266,4 +267,18 @@ test('startup removes host access that no stored profile needs', async () => {
   removed.length = 0;
   await reconcileGrants({ permissions: { ...permissions, getAll: async () => ({ origins: ['https://a.example.com/*'] }) }, loadProfiles: async () => [team] });
   assert.deepEqual(removed, [], 'nothing to remove makes no call');
+});
+
+test('a profile reports the hosts the browser gives no access to', async () => {
+  const profile = { ...team, extraHosts: ['*.dev.example.com', 'b.example.com'] };
+  const granting = (...granted) => ({ contains: async ({ origins }) => origins.every((origin) => granted.includes(origin)) });
+  const [wildcard, exact] = ['https://*.dev.example.com/*', 'https://b.example.com/*'];
+  assert.deepEqual(await missingOrigins(granting(), profile), [wildcard, exact]);
+  assert.deepEqual(await missingOrigins(granting(wildcard), profile), [exact]);
+  assert.deepEqual(await missingOrigins(granting(wildcard, exact), profile), []);
+});
+
+test('a browser that cannot say is not reported as missing access', async () => {
+  const permissions = { contains: async () => { throw new Error('no answer'); } };
+  assert.deepEqual(await missingOrigins(permissions, team), []);
 });

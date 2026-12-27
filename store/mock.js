@@ -22,6 +22,7 @@ window.chrome = {
     async request() { return true; },
     async remove() { return true; },
     async getAll() { return { origins: [] }; },
+    async contains() { return true; },
   },
 };
 

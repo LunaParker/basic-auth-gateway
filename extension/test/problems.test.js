@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HOST_PAGE, HOST_PROBLEMS, linkParts } from '../lib/problems.js';
+import { HOST_PAGE, HOST_PROBLEMS, accessText, linkParts } from '../lib/problems.js';
 
 test('a missing or mismatched host points to the download page, and other problems do not', () => {
   assert.equal(HOST_PAGE, 'https://lunaparker.dev/basic-auth-gateway/');
@@ -19,4 +19,15 @@ test('the link sits inside a sentence that still reads whole as plain text', () 
     after: ', then reload this page.',
   });
   assert.deepEqual(linkParts('Something else.'), { before: 'Something else.' });
+});
+
+test('missing site access says how much is missing and what it stops', () => {
+  assert.equal(
+    accessText(6, 6),
+    "No access: the browser hasn't allowed this extension on this profile's hosts, so it can't sign you in there.",
+  );
+  assert.equal(
+    accessText(2, 6),
+    "Partial access: the browser hasn't allowed this extension on 2 of this profile's 6 hosts, so it can't sign you in there.",
+  );
 });
