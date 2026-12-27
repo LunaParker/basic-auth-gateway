@@ -127,7 +127,7 @@ mod tests {
         let mut registry = WindowsRegistry;
         let id = "abcdefghijklmnopabcdefghijklmnop";
         assert_eq!(
-            install(&layout, &exe, id, &mut registry)
+            install(&layout, &exe, id, &mut registry, |_| Ok(()))
                 .unwrap()
                 .registered,
             [Browser::Brave]

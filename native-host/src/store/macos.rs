@@ -48,7 +48,18 @@ fn account_home() -> Option<PathBuf> {
 fn login_keychain() -> Result<SecKeychain, StoreError> {
     let home = account_home()
         .ok_or_else(|| StoreError::Backend("this account has no home folder".to_string()))?;
-    SecKeychain::open(home.join("Library/Keychains/login.keychain-db")).map_err(store_error)
+    keychain_at(&home.join("Library/Keychains/login.keychain-db"))
+}
+
+/// Refuses a missing file: macOS opens it without complaint and then saves to the default keychain.
+fn keychain_at(path: &Path) -> Result<SecKeychain, StoreError> {
+    if !path.is_file() {
+        return Err(StoreError::Backend(format!(
+            "there is no login keychain at {}",
+            path.display()
+        )));
+    }
+    SecKeychain::open(path).map_err(store_error)
 }
 
 fn store_error(err: KeychainError) -> StoreError {
@@ -135,7 +146,13 @@ impl CredentialStore for KeychainStore {
                 "keychain error {}: {err}; no password is stored for {profile} now",
                 err.code()
             ))
-        })
+        })?;
+        if self.exists(profile)? {
+            return Ok(());
+        }
+        Err(StoreError::Backend(format!(
+            "macOS did not save the password for {profile} in the login keychain"
+        )))
     }
 
     /// Deletes by reference: SecItemDelete refuses an item that another build of the host created.
@@ -199,6 +216,17 @@ mod tests {
         store.delete(&id).unwrap();
         assert_eq!(password.unwrap().expose(), "mine");
         assert_ne!(before, after, "the planted item was updated, not replaced");
+    }
+
+    #[test]
+    fn a_missing_login_keychain_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        for path in [
+            dir.path().join("login.keychain-db"),
+            dir.path().to_path_buf(),
+        ] {
+            assert!(matches!(keychain_at(&path), Err(StoreError::Backend(_))));
+        }
     }
 
     #[test]
