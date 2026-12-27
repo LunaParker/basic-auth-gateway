@@ -28,10 +28,10 @@ Setting it up needs a terminal: you install the helper program, load the extensi
 
 ### 1. The native host
 
-**Check the download first.** The host can read the passwords you store in it, so make sure the file is the real one before you run it. With the [GitHub CLI](https://cli.github.com), this confirms that this repository's release workflow built it from the tagged code:
+**Check the download first.** The host can read the passwords you store in it, so make sure the file is the real one before you run it. With the [GitHub CLI](https://cli.github.com), this confirms that this repository's release workflow built it from the code tagged with that version (put the release's own tag in place of `v0.1.2`):
 
 ```sh
-gh attestation verify <the file you downloaded> --repo LunaParker/basic-auth-gateway --signer-workflow LunaParker/basic-auth-gateway/.github/workflows/release.yml
+gh attestation verify <the file you downloaded> --repo LunaParker/basic-auth-gateway --signer-workflow LunaParker/basic-auth-gateway/.github/workflows/release.yml --source-ref refs/tags/v0.1.2
 ```
 
 Releases have attestations from the first one made after this repository became public. `SHA256SUMS` catches a damaged download, but it's served from the same place as the files, so it can't prove who made them.
@@ -40,13 +40,13 @@ Releases have attestations from the first one made after this repository became 
 
 ```sh
 cd ~/Downloads
-shasum -a 256 -c SHA256SUMS --ignore-missing
-xattr -c basic-auth-gateway-macos-arm64
-chmod +x basic-auth-gateway-macos-arm64
+shasum -a 256 -c SHA256SUMS --ignore-missing &&
+xattr -c basic-auth-gateway-macos-arm64 &&
+chmod +x basic-auth-gateway-macos-arm64 &&
 ./basic-auth-gateway-macos-arm64 install
 ```
 
-On an Intel Mac, use the `x86_64` name. Stop if the check doesn't say `OK`.
+On an Intel Mac, use the `x86_64` name. If the first line doesn't say `OK`, the rest doesn't run: delete the file.
 
 Or build from source:
 
@@ -59,7 +59,7 @@ cargo install --git https://github.com/LunaParker/basic-auth-gateway basic-auth-
 basic-auth-gateway install
 ```
 
-**Windows.** Download `basic-auth-gateway.exe` from the latest release and run `basic-auth-gateway.exe install` in a terminal. In PowerShell, `Get-FileHash basic-auth-gateway.exe` should match its line in `SHA256SUMS`. SmartScreen may warn ("More info → Run anyway"). If Smart App Control blocks it, install Rust from rustup.rs and use the `cargo install` line above (building on Windows also needs the Visual Studio C++ Build Tools, which rustup offers to install).
+**Windows.** Download `basic-auth-gateway.exe` and `SHA256SUMS` from the latest release. In PowerShell, check that `Get-FileHash basic-auth-gateway.exe` matches the file's line in `SHA256SUMS`, then run `.\basic-auth-gateway.exe install`. SmartScreen may warn ("More info → Run anyway"). If Smart App Control blocks it, install Rust from rustup.rs and use the `cargo install` line above (building on Windows also needs the Visual Studio C++ Build Tools, which rustup offers to install).
 
 `install` copies the binary to a per-user folder (`~/Library/Application Support/basic-auth-gateway/` or `%LOCALAPPDATA%\Programs\basic-auth-gateway\`) and registers it with Brave, Chrome and Edge, whichever are installed. Brave looks for native hosts where Chrome does, so its registration goes in Chrome's place even when Chrome isn't installed. It needs no admin rights. `basic-auth-gateway status` shows what is registered. If you installed v0.1.0 for Brave without Chrome, run `install` from a newer release: v0.1.0 registered it where Brave doesn't look.
 
