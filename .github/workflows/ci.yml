@@ -30,6 +30,17 @@ jobs:
       - name: Credential Manager and registry tests
         if: runner.os == 'Windows'
         run: cargo test --locked -- --ignored
+      - name: Windows build
+        if: runner.os == 'Windows'
+        run: cargo build --release --locked
+      # Lets a branch be tried on a real PC before its release.
+      - if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: host-windows
+          path: native-host/target/release/basic-auth-gateway.exe
+          if-no-files-found: error
+          retention-days: 7
 
   extension:
     name: Extension
