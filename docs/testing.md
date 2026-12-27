@@ -4,6 +4,12 @@ Run this before tagging a release, on macOS and on Windows. It assumes the host 
 
 Set the httpbin profile's password to `passwd` on the options page, or with the installed copy: `printf 'passwd\n' | <installed binary> set httpbin --stdin`.
 
+## 0. The browser finds the host
+
+Include a computer that has Brave but not Chrome: Brave looks for native hosts where Chrome does, so a computer with both hides a missing registration. Run `basic-auth-gateway status`, then open the options page.
+
+- Expected: `status` lists Brave as registered and Chrome as not installed, and the options page says the native host is connected.
+
 ## 1. A covered host opens without a prompt
 
 Open `https://httpbin.org/basic-auth/user/passwd` in a new window.

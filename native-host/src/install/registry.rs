@@ -114,14 +114,14 @@ mod tests {
     #[test]
     #[ignore = "registers a real host for Brave under HKCU"]
     fn real_install_and_uninstall() {
-        // Only on throwaway CI machines: it replaces and then removes Brave's real registration.
+        // Only on throwaway CI machines: it replaces and then removes the real registration.
         if std::env::var_os("CI").is_none() {
             eprintln!("skipped: set CI=1 to run against the real registry");
             return;
         }
         let base = tempfile::tempdir().unwrap();
         let layout = windows_layout(base.path());
-        fs::create_dir_all(&layout.targets[0].profile_dir).unwrap();
+        fs::create_dir_all(&layout.targets[0].marker).unwrap();
         let exe = base.path().join("download.exe");
         fs::write(&exe, "v1").unwrap();
         let mut registry = WindowsRegistry;

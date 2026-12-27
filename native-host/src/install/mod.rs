@@ -42,8 +42,17 @@ pub enum Registration {
 pub struct Target {
     pub browser: Browser,
     /// Exists only when the browser is installed for this user.
-    pub profile_dir: PathBuf,
+    pub marker: PathBuf,
+    /// Where the browser looks for the host; two browsers may share one place.
     pub registration: Registration,
+    /// Where v0.1.0 registered the host instead; the browser never reads it.
+    pub former: Option<Registration>,
+}
+
+impl Target {
+    pub fn installed(&self) -> bool {
+        self.marker.exists()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,27 +68,47 @@ fn manifest_file_name() -> String {
     format!("{HOST_NAME}.json")
 }
 
+/// Each browser's own folder and the one it reads native hosts from. Brave reads Chrome's, never its own.
+const MACOS_BROWSERS: [(Browser, &str, &str); 3] = [
+    (
+        Browser::Brave,
+        "BraveSoftware/Brave-Browser",
+        "Google/Chrome",
+    ),
+    (Browser::Chrome, "Google/Chrome", "Google/Chrome"),
+    (Browser::Edge, "Microsoft Edge", "Microsoft Edge"),
+];
+const WINDOWS_BROWSERS: [(Browser, [&str; 2], [&str; 2]); 3] = [
+    (
+        Browser::Brave,
+        ["BraveSoftware", "Brave-Browser"],
+        ["Google", "Chrome"],
+    ),
+    (Browser::Chrome, ["Google", "Chrome"], ["Google", "Chrome"]),
+    (Browser::Edge, ["Microsoft", "Edge"], ["Microsoft", "Edge"]),
+];
+
 pub fn macos_layout(home: &Path) -> Layout {
     let support = home.join("Library/Application Support");
     let install_dir = support.join("basic-auth-gateway");
-    let targets = [
-        (Browser::Brave, "BraveSoftware/Brave-Browser"),
-        (Browser::Chrome, "Google/Chrome"),
-        (Browser::Edge, "Microsoft Edge"),
-    ]
-    .into_iter()
-    .map(|(browser, dir)| {
-        let profile_dir = support.join(dir);
-        let manifest = profile_dir
-            .join("NativeMessagingHosts")
-            .join(manifest_file_name());
-        Target {
+    let manifest_in = |dir: &str| {
+        Registration::ManifestFile(
+            support
+                .join(dir)
+                .join("NativeMessagingHosts")
+                .join(manifest_file_name()),
+        )
+    };
+    let targets = MACOS_BROWSERS
+        .into_iter()
+        .map(|(browser, own, reads)| Target {
             browser,
-            profile_dir,
-            registration: Registration::ManifestFile(manifest),
-        }
-    })
-    .collect();
+            // The browser writes this file; the folder alone may be another program's native host.
+            marker: support.join(own).join("Local State"),
+            registration: manifest_in(reads),
+            former: (own != reads).then(|| manifest_in(own)),
+        })
+        .collect();
     Layout {
         binary: install_dir.join("basic-auth-gateway"),
         shared_manifest: None,
@@ -90,20 +119,20 @@ pub fn macos_layout(home: &Path) -> Layout {
 
 pub fn windows_layout(local_app_data: &Path) -> Layout {
     let install_dir = local_app_data.join("Programs").join("basic-auth-gateway");
-    let targets = [
-        (Browser::Brave, "BraveSoftware", "Brave-Browser"),
-        (Browser::Chrome, "Google", "Chrome"),
-        (Browser::Edge, "Microsoft", "Edge"),
-    ]
-    .into_iter()
-    .map(|(browser, vendor, product)| Target {
-        browser,
-        profile_dir: local_app_data.join(vendor).join(product),
-        registration: Registration::RegistryKey(format!(
+    let key_for = |[vendor, product]: [&str; 2]| {
+        Registration::RegistryKey(format!(
             r"Software\{vendor}\{product}\NativeMessagingHosts\{HOST_NAME}"
-        )),
-    })
-    .collect();
+        ))
+    };
+    let targets = WINDOWS_BROWSERS
+        .into_iter()
+        .map(|(browser, own, reads)| Target {
+            browser,
+            marker: local_app_data.join(own[0]).join(own[1]),
+            registration: key_for(reads),
+            former: (own != reads).then(|| key_for(own)),
+        })
+        .collect();
     Layout {
         binary: install_dir.join("basic-auth-gateway.exe"),
         shared_manifest: Some(install_dir.join(manifest_file_name())),
@@ -164,21 +193,28 @@ mod tests {
         let brave = &layout.targets[0];
         assert_eq!(brave.browser, Browser::Brave);
         assert_eq!(
-            brave.profile_dir,
-            support.join("BraveSoftware/Brave-Browser")
+            brave.marker,
+            support.join("BraveSoftware/Brave-Browser/Local State")
         );
+        let chromes = Registration::ManifestFile(
+            support
+                .join("Google/Chrome/NativeMessagingHosts/dev.lunaparker.basic_auth_gateway.json"),
+        );
+        assert_eq!(brave.registration, chromes);
+        assert_eq!(layout.targets[1].registration, chromes);
         assert_eq!(
-            brave.registration,
-            Registration::ManifestFile(support.join(
+            brave.former,
+            Some(Registration::ManifestFile(support.join(
                 "BraveSoftware/Brave-Browser/NativeMessagingHosts/dev.lunaparker.basic_auth_gateway.json"
-            ))
+            )))
         );
         let names: Vec<_> = layout.targets.iter().map(|t| t.browser).collect();
         assert_eq!(names, [Browser::Brave, Browser::Chrome, Browser::Edge]);
         assert_eq!(
-            layout.targets[2].profile_dir,
-            support.join("Microsoft Edge")
+            layout.targets[2].marker,
+            support.join("Microsoft Edge/Local State")
         );
+        assert_eq!(layout.targets[2].former, None);
     }
 
     #[test]
@@ -199,14 +235,20 @@ mod tests {
         assert_eq!(
             keys,
             [
-                r"Software\BraveSoftware\Brave-Browser\NativeMessagingHosts\dev.lunaparker.basic_auth_gateway",
+                r"Software\Google\Chrome\NativeMessagingHosts\dev.lunaparker.basic_auth_gateway",
                 r"Software\Google\Chrome\NativeMessagingHosts\dev.lunaparker.basic_auth_gateway",
                 r"Software\Microsoft\Edge\NativeMessagingHosts\dev.lunaparker.basic_auth_gateway",
             ]
             .map(|key| Registration::RegistryKey(key.to_string()))
         );
         assert_eq!(
-            layout.targets[0].profile_dir,
+            layout.targets[0].former,
+            Some(Registration::RegistryKey(
+                r"Software\BraveSoftware\Brave-Browser\NativeMessagingHosts\dev.lunaparker.basic_auth_gateway".to_string()
+            ))
+        );
+        assert_eq!(
+            layout.targets[0].marker,
             base.join("BraveSoftware").join("Brave-Browser")
         );
     }

@@ -52,7 +52,7 @@ basic-auth-gateway install
 
 **Windows.** Download `basic-auth-gateway.exe` from the latest release and run `basic-auth-gateway.exe install` in a terminal. SmartScreen may warn ("More info → Run anyway"). If Smart App Control blocks it, install Rust from rustup.rs and use the `cargo install` line above (building on Windows also needs the Visual Studio C++ Build Tools, which rustup offers to install).
 
-`install` copies the binary to a per-user folder (`~/Library/Application Support/basic-auth-gateway/` or `%LOCALAPPDATA%\Programs\basic-auth-gateway\`) and registers it with Brave, Chrome and Edge, whichever are installed. It needs no admin rights. `basic-auth-gateway status` shows what is registered.
+`install` copies the binary to a per-user folder (`~/Library/Application Support/basic-auth-gateway/` or `%LOCALAPPDATA%\Programs\basic-auth-gateway\`) and registers it with Brave, Chrome and Edge, whichever are installed. Brave looks for native hosts where Chrome does, so its registration goes in Chrome's place even when Chrome isn't installed. It needs no admin rights. `basic-auth-gateway status` shows what is registered. If you installed v0.1.0 for Brave without Chrome, run `install` from a newer release: v0.1.0 registered it where Brave doesn't look.
 
 ### 2. The extension
 
