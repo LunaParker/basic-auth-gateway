@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Basic Auth Gateway",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Signs you in to the DEV and staging sites you choose, with a password from your Keychain or Windows Credential Manager.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAo8duePcZYblo8k82raP5PGC++mLBRTRgM3Po2RXmp+QmWuNY542RVGdmK+Pw9I3v80kkeqgxnv0qA2qWxTi23cyc6aiOjqfg63WwHVu6w0JSSgWiIlF+q+VsHqFQcye24/wMKrZjbcmmmSIIYFmqjHiMxMKgf43FNC6bCLhTbtmqI1kCPj4INEPt6Tus3AOV7dXOFExgdL+tLhHWy8ih2mxvq/mp8OTmbn2Li6rKT20LCUnEDYm+3Db3mPZFJ+k5Dh+gZ+sDWqlfvbuvQgvdT/1mOTL0wM9hTSV3wZ5rv2D8OCbL2a8iPRltTMKQ7N3b5WHSgMVYe0/mWvA//VzlgwIDAQAB",
   "minimum_chrome_version": "120",
