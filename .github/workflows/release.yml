@@ -11,10 +11,12 @@ jobs:
   extension:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Package the extension
         run: scripts/package-extension.sh "$GITHUB_REF_NAME"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: extension
           path: dist/
@@ -23,16 +25,19 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v7
-      - run: rustup toolchain install stable --profile minimal
-      - run: rustup default stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned toolchain
+        working-directory: native-host
+        run: rustup toolchain install
       - name: Test the host
         working-directory: native-host
         run: cargo test --locked
       - name: Build the host
         working-directory: native-host
         run: cargo build --release --locked
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: host-windows
           path: native-host/target/release/basic-auth-gateway.exe
@@ -44,9 +49,10 @@ jobs:
       run:
         working-directory: native-host
     steps:
-      - uses: actions/checkout@v7
-      - run: rustup toolchain install stable --profile minimal
-      - run: rustup default stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
       - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - name: Test the host
         run: cargo test --locked
@@ -67,7 +73,7 @@ jobs:
           test "$(lipo -archs ../out/basic-auth-gateway-macos-arm64)" = arm64
           test "$(lipo -archs ../out/basic-auth-gateway-macos-x86_64)" = x86_64
           "../out/basic-auth-gateway-macos-$(uname -m)" version
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: host-macos
           path: out/
@@ -76,11 +82,17 @@ jobs:
   publish:
     needs: [extension, windows, macos]
     runs-on: ubuntu-latest
+    # Holds the R2 secrets; only v* tags may use it.
+    environment: release
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
           merge-multiple: true
@@ -91,6 +103,12 @@ jobs:
           (cd files && sha256sum -- * > SHA256SUMS)
           (cd dist && sha256sum -- * > SHA256SUMS)
           cat dist/SHA256SUMS
+      # GitHub offers attestations for public repositories only.
+      - name: Attest that this workflow built the files
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
       - name: Upload the hosts to files.lunaparker.dev
         env:
           R2_BUCKET: lunaparker

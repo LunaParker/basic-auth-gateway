@@ -28,16 +28,25 @@ Setting it up needs a terminal: you install the helper program, load the extensi
 
 ### 1. The native host
 
-**macOS.** Download the host for your Mac from the latest release: `basic-auth-gateway-macos-arm64` for Apple silicon, or `basic-auth-gateway-macos-x86_64` for Intel (About This Mac shows which chip you have). The binary isn't signed, so macOS quarantines a copy downloaded in the browser and Gatekeeper won't run it. In Terminal, clear the quarantine, make the file executable and install it:
+**Check the download first.** The host can read the passwords you store in it, so make sure the file is the real one before you run it. With the [GitHub CLI](https://cli.github.com), this confirms that this repository's release workflow built it from the tagged code:
+
+```sh
+gh attestation verify <the file you downloaded> --repo LunaParker/basic-auth-gateway --signer-workflow LunaParker/basic-auth-gateway/.github/workflows/release.yml
+```
+
+Releases have attestations from the first one made after this repository became public. `SHA256SUMS` catches a damaged download, but it's served from the same place as the files, so it can't prove who made them.
+
+**macOS.** Download the host for your Mac from the latest release: `basic-auth-gateway-macos-arm64` for Apple silicon, or `basic-auth-gateway-macos-x86_64` for Intel (About This Mac shows which chip you have), and `SHA256SUMS` beside it. The binary isn't signed with an Apple Developer ID, so macOS quarantines a copy downloaded in the browser and Gatekeeper won't run it. In Terminal, check the file, clear the quarantine, make it executable and install it:
 
 ```sh
 cd ~/Downloads
+shasum -a 256 -c SHA256SUMS --ignore-missing
 xattr -c basic-auth-gateway-macos-arm64
 chmod +x basic-auth-gateway-macos-arm64
 ./basic-auth-gateway-macos-arm64 install
 ```
 
-On an Intel Mac, use the `x86_64` name. To check the download, save the release's `SHA256SUMS` beside it and run `shasum -a 256 -c SHA256SUMS --ignore-missing`.
+On an Intel Mac, use the `x86_64` name. Stop if the check doesn't say `OK`.
 
 Or build from source:
 
@@ -50,7 +59,7 @@ cargo install --git https://github.com/LunaParker/basic-auth-gateway basic-auth-
 basic-auth-gateway install
 ```
 
-**Windows.** Download `basic-auth-gateway.exe` from the latest release and run `basic-auth-gateway.exe install` in a terminal. SmartScreen may warn ("More info → Run anyway"). If Smart App Control blocks it, install Rust from rustup.rs and use the `cargo install` line above (building on Windows also needs the Visual Studio C++ Build Tools, which rustup offers to install).
+**Windows.** Download `basic-auth-gateway.exe` from the latest release and run `basic-auth-gateway.exe install` in a terminal. In PowerShell, `Get-FileHash basic-auth-gateway.exe` should match its line in `SHA256SUMS`. SmartScreen may warn ("More info → Run anyway"). If Smart App Control blocks it, install Rust from rustup.rs and use the `cargo install` line above (building on Windows also needs the Visual Studio C++ Build Tools, which rustup offers to install).
 
 `install` copies the binary to a per-user folder (`~/Library/Application Support/basic-auth-gateway/` or `%LOCALAPPDATA%\Programs\basic-auth-gateway\`) and registers it with Brave, Chrome and Edge, whichever are installed. Brave looks for native hosts where Chrome does, so its registration goes in Chrome's place even when Chrome isn't installed. It needs no admin rights. `basic-auth-gateway status` shows what is registered. If you installed v0.1.0 for Brave without Chrome, run `install` from a newer release: v0.1.0 registered it where Brave doesn't look.
 
@@ -154,6 +163,8 @@ scripts/package-extension.sh   # both extension zips, into dist/ (needs zip and 
 
 `cargo test -- --ignored` also runs the tests that touch the real Keychain or Credential Manager. The manual checklist is in `docs/testing.md`.
 
-A `v*` tag builds a release: the Windows host, the macOS hosts for Apple silicon and Intel, both zips and a `SHA256SUMS`. The tag must match the manifest's `version`, so bump it first. The release also uploads the three hosts, with a `SHA256SUMS` of their own, to `https://files.lunaparker.dev/basic-auth-gateway/<tag>/`, and refuses a tag that is already there. The upload needs the repo secrets `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY`, from an R2 API token with Object Read & Write on the `lunaparker` bucket only.
+A `v*` tag builds a release: the Windows host, the macOS hosts for Apple silicon and Intel, both zips and a `SHA256SUMS`. The tag must match the manifest's `version`, so bump it first. The release also uploads the three hosts, with a `SHA256SUMS` of their own, to `https://files.lunaparker.dev/basic-auth-gateway/<tag>/`, and refuses a tag that is already there. The upload needs the secrets `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` in the `release` environment, which only `v*` tags can use, from an R2 API token with Object Read & Write on the `lunaparker` bucket only.
+
+Workflows pin every action to a commit SHA, and the repo refuses an unpinned one. `native-host/rust-toolchain.toml` pins the compiler for CI, releases and local builds.
 
 `store/render.sh` renders the Chrome Web Store screenshots into `store/screenshots/` from the real options page and `store/mock.js`, and the 440x280 promo tile into `store/promo/`; set `CHROME` to a full Chrome or Chromium binary (chrome-headless-shell lacks the system monospace font). `icon/wordmark.py <Rubik[wght].ttf>` rebuilds the README wordmark as outlines (needs `fonttools` and `uharfbuzz`).

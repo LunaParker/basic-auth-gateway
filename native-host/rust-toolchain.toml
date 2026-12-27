@@ -1,0 +1,5 @@
+# Pinned so a tag always builds with the same compiler; CI and releases both read it.
+[toolchain]
+channel = "1.100.0"
+profile = "minimal"
+components = ["clippy", "rustfmt"]
