@@ -8,19 +8,25 @@ const ORIGIN: &str = "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/";
 const SENTINEL: &str = "s3ntinel-PASSWORD-9f2c";
 
 fn launch(messages: &[Value]) -> Output {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_basic-auth-gateway"))
+    let mut host = Command::new(env!("CARGO_BIN_EXE_basic-auth-gateway"));
+    host.env("BASIC_AUTH_GATEWAY_TEST_STORE", "memory");
+    talk(&mut host, messages)
+}
+
+fn talk(host: &mut Command, messages: &[Value]) -> Output {
+    let mut child = host
         .arg(ORIGIN)
-        .env("BASIC_AUTH_GATEWAY_TEST_STORE", "memory")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
         .expect("host starts");
     let mut stdin = child.stdin.take().unwrap();
+    // A host that refuses its caller may exit before it has read everything.
     for message in messages {
         let body = message.to_string();
-        stdin.write_all(&(body.len() as u32).to_ne_bytes()).unwrap();
-        stdin.write_all(body.as_bytes()).unwrap();
+        let _ = stdin.write_all(&(body.len() as u32).to_ne_bytes());
+        let _ = stdin.write_all(body.as_bytes());
     }
     drop(stdin);
     child.wait_with_output().unwrap()
@@ -71,4 +77,25 @@ fn password_stays_off_stderr() {
     assert_eq!(replies[1], json!({"ok": true, "password": SENTINEL}));
     assert_eq!(replies[2], json!({"ok": false, "error": "bad_request"}));
     assert!(!String::from_utf8_lossy(&output.stderr).contains(SENTINEL));
+}
+
+/// This test isn't a browser, so on macOS the real host must not even say hello to it.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_host_started_by_another_program_answers_nothing() {
+    for message in [
+        json!({"op": "hello"}),
+        json!({"op": "has", "profile": "no-such-profile"}),
+        json!({"op": "get", "profile": "no-such-profile"}),
+    ] {
+        let mut host = Command::new(env!("CARGO_BIN_EXE_basic-auth-gateway"));
+        host.env_remove("BASIC_AUTH_GATEWAY_TEST_STORE");
+        let output = talk(&mut host, &[message, json!({"op": "hello"})]);
+        assert!(!output.status.success());
+        assert_eq!(
+            frames(&output.stdout),
+            vec![json!({"ok": false, "error": "untrusted_caller"})]
+        );
+        assert!(String::from_utf8_lossy(&output.stderr).contains("not a browser"));
+    }
 }

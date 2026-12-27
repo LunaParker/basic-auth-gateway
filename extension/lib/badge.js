@@ -9,6 +9,7 @@ const MESSAGES = {
   'host-missing': () => 'Native host not installed',
   'host-forbidden': () => 'Native host does not allow this extension',
   'host-outdated': () => 'Native host needs updating',
+  'host-caller': () => 'Native host does not recognise this browser',
   timeout: () => 'Native host timed out (waiting on a Keychain prompt?)',
   'host-error': () => 'Native host error',
 };

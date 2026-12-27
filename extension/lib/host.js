@@ -42,6 +42,7 @@ export function createHostClient({ send, timeoutMs = TIMEOUT_MS, setTimer = setT
 
   async function expectOk(message) {
     const reply = await call(message);
+    if (reply?.error === 'untrusted_caller') throw new HostError('host-caller');
     if (reply?.ok !== true) throw new HostError('host-error', reply?.error ?? 'host-error');
     return reply;
   }

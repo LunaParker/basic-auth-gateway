@@ -1,4 +1,6 @@
 //! Native messaging host that stores and returns basic-auth passwords by profile id.
+#[cfg(target_os = "macos")]
+pub mod caller;
 pub mod cli;
 pub mod commands;
 pub mod handler;

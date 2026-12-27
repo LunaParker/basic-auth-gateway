@@ -9,6 +9,17 @@ use crate::store::{self, CredentialStore};
 
 /// Serves the browser over stdin and stdout with the platform store.
 pub fn run_stdio() -> ExitCode {
+    #[cfg(target_os = "macos")]
+    if !store::test_store_requested()
+        && let Err(reason) = crate::caller::check()
+    {
+        return refuse(
+            &mut io::stdin().lock(),
+            &mut io::stdout().lock(),
+            &mut io::stderr().lock(),
+            &reason,
+        );
+    }
     let store = store::open();
     run(
         &mut io::stdin().lock(),
@@ -16,6 +27,23 @@ pub fn run_stdio() -> ExitCode {
         &mut io::stderr().lock(),
         store.as_ref(),
     )
+}
+
+/// Tells an untrusted caller so, once, without opening the store.
+#[cfg(target_os = "macos")]
+fn refuse(
+    input: &mut impl Read,
+    output: &mut impl Write,
+    log: &mut impl Write,
+    reason: &str,
+) -> ExitCode {
+    let _ = writeln!(log, "basic-auth-gateway: {reason}");
+    if let Ok(Some(mut frame)) = protocol::read_frame(input) {
+        frame.zeroize();
+        let reply = Reply::Error(ErrorCode::UntrustedCaller).to_bytes();
+        let _ = protocol::write_frame(output, &reply);
+    }
+    ExitCode::FAILURE
 }
 
 /// Answers frames until EOF; `output` receives protocol frames and nothing else.

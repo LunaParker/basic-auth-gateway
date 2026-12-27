@@ -90,6 +90,8 @@ From a terminal instead, run `set` through the installed copy so the macOS Keych
 
 On Windows the installed copy is `%LOCALAPPDATA%\Programs\basic-auth-gateway\basic-auth-gateway.exe`. When the shared password rotates, set it again the same way.
 
+**Updating the host on a Mac.** The Keychain ties each password to the build that saved it, so `install` saves them again for the new build. macOS asks for Keychain access once for each stored password; choose Allow. After that, older builds can't read them. If you refuse one, `install` says so, and running `renew` through the installed copy asks again.
+
 ## Presets
 
 ```json
@@ -128,7 +130,8 @@ The icon shows nothing while things work. A `!` means the last challenge failed,
 | Native host not installed | Download the host and run its `install` command: see [Install](#install). |
 | Native host does not allow this extension | Reinstall the host; a fork passes `--extension-id`. |
 | Native host needs updating | Install the host release that matches the extension. |
-| Native host timed out | On macOS, look for a Keychain prompt and choose Always Allow. |
+| Native host does not recognise this browser | On a Mac, use Brave, Chrome or Edge: the host answers no other program. |
+| Native host timed out | On macOS, look for a Keychain prompt. If you just updated the host, choose Always Allow; otherwise refuse it. |
 | *Profile* is paused | Open the options page and set its password, or use the one already stored. |
 
 When the host can't answer, the browser shows its normal login prompt, so you can still sign in by hand. If the host and extension protocol versions don't match (the protocol number, not the release version), the extension stops using the host and the options page says so.
@@ -141,7 +144,7 @@ When the host can't answer, the browser shows its normal login prompt, so you ca
 - Requests other sites start on their own (a script's fetch, an image, a frame, a form post) get no password, so a page you visit can't use your login on a covered site on its own. It can still send you to one with a top-level link, as any link can, so a DEV site's GET endpoints that change things stay reachable that way. Once the browser has accepted a login for a site, it may send it again without asking the extension: Chrome reuses an accepted login for that site's later requests, including ones other sites start, until you quit the browser.
 - A profile whose stored password might reach hosts you didn't intend stays [paused](#3-a-profile-and-a-password) until you choose: after a failed save, when its ID already had a password stored, or when the credential store couldn't be checked.
 - Only this extension's ID can start the native host. It writes protocol messages to stdout and never logs the password.
-- **macOS:** the Keychain item's access list trusts only the host binary that created it, so other programs, `security` in a shell included, get a prompt instead of reading the item directly. This guards against casual reading, not against malware running as you: any program running as you can launch the installed host and ask it for the password, or edit the unpacked extension. Choose Always Allow only right after you installed a new build yourself; a prompt at any other time is one to refuse. Reinstalling the same build doesn't ask.
+- **macOS:** two things stand between a password and other programs running as you. The Keychain item trusts only the host build that saved it, so another program, `security` in a shell included, gets a Keychain prompt. And the host answers only when Brave, Chrome or Edge started it, which it checks against the browser's code signature. Neither stops malware that's already running as you: it can drive a real browser, replace the host or the unpacked extension, or read what the browser itself sends. A Keychain prompt you didn't cause by running `install` or `renew` is one to refuse.
 - **Windows:** Credential Manager has no per-app protection at all, so any program running as you can read the credential.
 - A host reached by clicking through a certificate warning still gets the password: the extension answers any covered https host the browser lets you load.
 

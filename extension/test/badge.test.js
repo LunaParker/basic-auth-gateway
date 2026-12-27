@@ -13,7 +13,8 @@ test('each failure gets a ! badge and a tooltip naming it', () => {
     badgeFor({ type: 'paused', profileId: 'team-dev' }, 'Team DEV').title,
     'Basic Auth Gateway: Team DEV is paused: open the options to finish',
   );
-  for (const type of ['host-missing', 'host-forbidden', 'host-outdated', 'timeout', 'host-error', 'unexpected']) {
+  assert.equal(badgeFor({ type: 'host-caller' }).title, 'Basic Auth Gateway: Native host does not recognise this browser');
+  for (const type of ['host-missing', 'host-forbidden', 'host-outdated', 'host-caller', 'timeout', 'host-error', 'unexpected']) {
     assert.equal(badgeFor({ type }).text, '!', type);
   }
 });

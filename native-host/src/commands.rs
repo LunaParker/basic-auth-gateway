@@ -1,14 +1,14 @@
 use std::env;
 use std::fmt::Write as _;
 use std::io::{self, BufRead};
-use std::process::ExitCode;
+use std::process::{Command as Process, ExitCode};
 
 use crate::cli::{Command, USAGE};
 use crate::handler::{PROTOCOL, VERSION};
 use crate::install::{self, Browser, Layout, apply};
 use crate::messaging;
 use crate::secret::Secret;
-use crate::store;
+use crate::store::{self, CredentialStore};
 
 pub fn run(command: Command) -> ExitCode {
     let result = match command {
@@ -28,6 +28,7 @@ pub fn run(command: Command) -> ExitCode {
             from_stdin,
         } => set_cmd(&profile, from_stdin),
         Command::Status => status_cmd(),
+        Command::Renew => renew_cmd(),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -71,7 +72,57 @@ fn install_cmd(extension_id: &str) -> Result<(), String> {
         return Err("no supported browser was found for this user".to_string());
     }
     println!("Registered with: {}", names(&report.registered));
+    if cfg!(target_os = "macos") {
+        renew_as_the_installed_copy(&layout);
+    }
     Ok(())
+}
+
+/// Runs `renew` through the installed copy, the binary the Keychain has to trust.
+fn renew_as_the_installed_copy(layout: &Layout) {
+    if store::open().list().is_ok_and(|ids| ids.is_empty()) {
+        return;
+    }
+    println!(
+        "Renewing the stored passwords. If macOS asks for Keychain access, choose Allow, once for each."
+    );
+    let done = Process::new(&layout.binary).arg("renew").status();
+    if !done.is_ok_and(|status| status.success()) {
+        eprintln!(
+            "Some passwords were not renewed. Run \"{}\" renew, or set them again.",
+            layout.binary.display()
+        );
+    }
+}
+
+fn renew_cmd() -> Result<(), String> {
+    if !cfg!(target_os = "macos") {
+        println!("Nothing to renew: only the macOS Keychain ties a password to a build.");
+        return Ok(());
+    }
+    let failed = renew_all(store::open().as_ref())?;
+    for (id, err) in &failed {
+        eprintln!("Not renewed: {id} ({err})");
+    }
+    if failed.is_empty() {
+        println!("Renewed the stored passwords.");
+        return Ok(());
+    }
+    Err("an older build may still be able to read the passwords above".to_string())
+}
+
+/// Reads and stores each password again; returns the ones that failed, with why.
+fn renew_all(store: &dyn CredentialStore) -> Result<Vec<(String, String)>, String> {
+    let mut failed = Vec::new();
+    for id in store.list().map_err(|err| err.to_string())? {
+        let renewed = store
+            .get(&id)
+            .and_then(|password| store.set(&id, &password));
+        if let Err(err) = renewed {
+            failed.push((id, err.to_string()));
+        }
+    }
+    Ok(failed)
 }
 
 fn uninstall_cmd(purge: bool) -> Result<(), String> {
@@ -217,6 +268,8 @@ mod tests {
     use std::io::Cursor;
 
     use super::*;
+    use crate::store::memory::MemoryStore;
+    use crate::store::{CredentialStore, StoreError};
 
     #[test]
     fn status_lists_binary_browsers_and_profiles() {
@@ -235,6 +288,50 @@ mod tests {
         assert!(text.ends_with("Passwords stored for: a, b\n"));
         let none = format_status(&layout, &[], "memory", &Ok(Vec::new()));
         assert!(none.ends_with("Passwords stored for: none\n"));
+    }
+
+    /// Refuses to read one profile, as when the user denies its Keychain prompt.
+    struct Denies(MemoryStore, &'static str);
+
+    impl CredentialStore for Denies {
+        fn kind(&self) -> &'static str {
+            self.0.kind()
+        }
+        fn get(&self, profile: &str) -> Result<Secret, StoreError> {
+            if profile == self.1 {
+                return Err(StoreError::Backend("denied".to_string()));
+            }
+            self.0.get(profile)
+        }
+        fn set(&self, profile: &str, password: &Secret) -> Result<(), StoreError> {
+            assert_ne!(
+                profile, self.1,
+                "an item that wasn't read must not be replaced"
+            );
+            self.0.set(profile, password)
+        }
+        fn delete(&self, profile: &str) -> Result<(), StoreError> {
+            self.0.delete(profile)
+        }
+        fn exists(&self, profile: &str) -> Result<bool, StoreError> {
+            self.0.exists(profile)
+        }
+        fn list(&self) -> Result<Vec<String>, StoreError> {
+            self.0.list()
+        }
+    }
+
+    #[test]
+    fn renew_stores_each_password_again_and_reports_the_ones_it_could_not_read() {
+        let store = Denies(MemoryStore::default(), "b");
+        for id in ["a", "b", "c"] {
+            store.0.set(id, &Secret::new(format!("pw-{id}"))).unwrap();
+        }
+        let failed = renew_all(&store).unwrap();
+        assert_eq!(failed, [("b".to_string(), "denied".to_string())]);
+        for id in ["a", "b", "c"] {
+            assert_eq!(store.0.get(id).unwrap().expose(), format!("pw-{id}"));
+        }
     }
 
     #[test]
