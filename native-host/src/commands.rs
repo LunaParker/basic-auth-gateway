@@ -58,11 +58,12 @@ fn names(browsers: &[Browser]) -> String {
 fn install_cmd(extension_id: &str) -> Result<(), String> {
     let layout = install::current_layout().map_err(|err| err.to_string())?;
     let exe = env::current_exe().map_err(|err| format!("cannot find this binary: {err}"))?;
-    let report = apply::install(&layout, &exe, extension_id, registry().as_mut())
-        .map_err(|err| format!("install failed: {err}"))?;
     #[cfg(target_os = "macos")]
-    install::signing::harden(&layout.binary)
-        .map_err(|err| format!("installed, but could not protect the host: {err}"))?;
+    let protect = install::signing::harden;
+    #[cfg(not(target_os = "macos"))]
+    let protect = |_: &std::path::Path| Ok(());
+    let report = apply::install(&layout, &exe, extension_id, registry().as_mut(), protect)
+        .map_err(|err| format!("install failed: {err}"))?;
     println!("Installed {}", layout.binary.display());
     println!("Allowed extension: {extension_id}");
     if !report.not_installed.is_empty() {

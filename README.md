@@ -90,7 +90,7 @@ From a terminal instead, run `set` through the installed copy so the macOS Keych
 
 On Windows the installed copy is `%LOCALAPPDATA%\Programs\basic-auth-gateway\basic-auth-gateway.exe`. When the shared password rotates, set it again the same way.
 
-**Updating the host on a Mac.** The Keychain ties each password to the build that saved it, so `install` saves them again for the new build. macOS asks for Keychain access once for each stored password; choose Allow. After that, older builds can't read them. If you refuse one, `install` says so, and running `renew` through the installed copy asks again.
+**Updating the host on a Mac.** The Keychain ties each password to the build that saved it, so `install` saves them again for the new build. macOS asks for Keychain access once for each stored password; choose Allow. After that, older builds can't read them. If you refuse one, `install` says so, and running `renew` through the installed copy asks again. Only the login keychain is used: if v0.1.1 or older saved your passwords in a different default keychain, set them again and delete the old `basic-auth-gateway` items in Keychain Access.
 
 ## Presets
 

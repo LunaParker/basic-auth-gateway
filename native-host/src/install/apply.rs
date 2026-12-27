@@ -29,6 +29,8 @@ impl Registry for NoRegistry {
     }
 }
 
+pub type Protect = fn(&Path) -> io::Result<()>;
+
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct InstallReport {
     pub registered: Vec<Browser>,
@@ -42,15 +44,19 @@ pub struct UninstallReport {
     pub leftovers: Vec<PathBuf>,
 }
 
+/// `protect` prepares the binary before it replaces the old one and before any browser is told of it.
 pub fn install(
     layout: &Layout,
     current_exe: &Path,
     extension_id: &str,
     registry: &mut dyn Registry,
+    protect: Protect,
 ) -> io::Result<InstallReport> {
     fs::create_dir_all(&layout.install_dir)?;
-    if !same_file(current_exe, &layout.binary) {
-        replace_binary(current_exe, &layout.binary)?;
+    if same_file(current_exe, &layout.binary) {
+        protect(&layout.binary)?;
+    } else {
+        replace_binary(current_exe, &layout.binary, protect)?;
     }
     let manifest = manifest_json(&layout.binary, extension_id);
     if let Some(shared) = &layout.shared_manifest {
@@ -175,9 +181,9 @@ fn staged_path(binary: &Path) -> PathBuf {
 }
 
 /// Stages a copy and renames it into place, restoring the old binary if the swap fails.
-fn replace_binary(source: &Path, binary: &Path) -> io::Result<()> {
+fn replace_binary(source: &Path, binary: &Path, protect: Protect) -> io::Result<()> {
     let staged = staged_path(binary);
-    if let Err(err) = fs::copy(source, &staged) {
+    if let Err(err) = fs::copy(source, &staged).and_then(|_| protect(&staged)) {
         let _ = fs::remove_file(&staged);
         return Err(err);
     }
@@ -211,6 +217,16 @@ mod tests {
     use crate::install::{HOST_NAME, macos_layout, windows_layout};
 
     const ID: &str = "abcdefghijklmnopabcdefghijklmnop";
+
+    /// Installs without signing: these binaries are text.
+    fn install_plain(
+        layout: &Layout,
+        exe: &Path,
+        id: &str,
+        registry: &mut dyn Registry,
+    ) -> io::Result<InstallReport> {
+        install(layout, exe, id, registry, |_| Ok(()))
+    }
 
     #[derive(Default)]
     struct FakeRegistry(HashMap<String, String>);
@@ -265,7 +281,8 @@ mod tests {
         let layout = macos_layout(home.path());
         mark_installed(&layout, Browser::Brave);
         mark_installed(&layout, Browser::Chrome);
-        let report = install(&layout, &fake_exe(home.path(), "v1"), ID, &mut NoRegistry).unwrap();
+        let report =
+            install_plain(&layout, &fake_exe(home.path(), "v1"), ID, &mut NoRegistry).unwrap();
         assert_eq!(report.registered, [Browser::Brave, Browser::Chrome]);
         assert_eq!(report.not_installed, [Browser::Edge]);
         assert_eq!(fs::read_to_string(&layout.binary).unwrap(), "v1");
@@ -288,7 +305,7 @@ mod tests {
         let exe = fake_exe(home.path(), "v1");
         // Twice: the first install creates Chrome's folder, which must not make Chrome look installed.
         for _ in 0..2 {
-            let report = install(&layout, &exe, ID, &mut NoRegistry).unwrap();
+            let report = install_plain(&layout, &exe, ID, &mut NoRegistry).unwrap();
             assert_eq!(report.registered, [Browser::Brave]);
             assert_eq!(report.not_installed, [Browser::Chrome, Browser::Edge]);
         }
@@ -316,7 +333,7 @@ mod tests {
         };
         leave_old();
         assert!(registered(&layout, &NoRegistry).is_empty());
-        install(&layout, &fake_exe(home.path(), "v1"), ID, &mut NoRegistry).unwrap();
+        install_plain(&layout, &fake_exe(home.path(), "v1"), ID, &mut NoRegistry).unwrap();
         assert!(!old.exists());
         leave_old();
         uninstall(&layout, &mut NoRegistry).unwrap();
@@ -329,7 +346,7 @@ mod tests {
         let mut registry = FakeRegistry::default();
         registry.set_default(&old, "old.json").unwrap();
         assert!(registered(&layout, &registry).is_empty());
-        install(&layout, &fake_exe(base.path(), "v1"), ID, &mut registry).unwrap();
+        install_plain(&layout, &fake_exe(base.path(), "v1"), ID, &mut registry).unwrap();
         assert!(!registry.0.contains_key(&old));
         registry.set_default(&old, "old.json").unwrap();
         uninstall(&layout, &mut registry).unwrap();
@@ -342,7 +359,7 @@ mod tests {
         let layout = windows_layout(base.path());
         mark_installed(&layout, Browser::Edge);
         let mut registry = FakeRegistry::default();
-        install(&layout, &fake_exe(base.path(), "v1"), ID, &mut registry).unwrap();
+        install_plain(&layout, &fake_exe(base.path(), "v1"), ID, &mut registry).unwrap();
         fs::remove_dir(&layout.targets[2].marker).unwrap();
         let report = uninstall(&layout, &mut registry).unwrap();
         assert_eq!(report.unregistered, [Browser::Edge]);
@@ -353,9 +370,27 @@ mod tests {
     fn reinstall_replaces_the_binary_and_leaves_no_temporary_files() {
         let home = tempfile::tempdir().unwrap();
         let layout = macos_layout(home.path());
-        install(&layout, &fake_exe(home.path(), "v1"), ID, &mut NoRegistry).unwrap();
-        install(&layout, &fake_exe(home.path(), "v2"), ID, &mut NoRegistry).unwrap();
+        install_plain(&layout, &fake_exe(home.path(), "v1"), ID, &mut NoRegistry).unwrap();
+        install_plain(&layout, &fake_exe(home.path(), "v2"), ID, &mut NoRegistry).unwrap();
         assert_eq!(fs::read_to_string(&layout.binary).unwrap(), "v2");
+        assert_eq!(dir_names(&layout.install_dir), ["basic-auth-gateway"]);
+    }
+
+    #[test]
+    fn a_binary_that_cannot_be_protected_changes_nothing() {
+        let home = tempfile::tempdir().unwrap();
+        let layout = macos_layout(home.path());
+        mark_installed(&layout, Browser::Brave);
+        let refuse = |_: &Path| Err(io::Error::other("cannot sign"));
+        let exe = fake_exe(home.path(), "v1");
+        assert!(install(&layout, &exe, ID, &mut NoRegistry, refuse).is_err());
+        assert!(registered(&layout, &NoRegistry).is_empty());
+        assert!(!layout.binary.exists());
+
+        install_plain(&layout, &exe, ID, &mut NoRegistry).unwrap();
+        let newer = fake_exe(home.path(), "v2");
+        assert!(install(&layout, &newer, ID, &mut NoRegistry, refuse).is_err());
+        assert_eq!(fs::read_to_string(&layout.binary).unwrap(), "v1");
         assert_eq!(dir_names(&layout.install_dir), ["basic-auth-gateway"]);
     }
 
@@ -363,8 +398,8 @@ mod tests {
     fn installing_from_the_installed_copy_skips_the_copy() {
         let home = tempfile::tempdir().unwrap();
         let layout = macos_layout(home.path());
-        install(&layout, &fake_exe(home.path(), "v1"), ID, &mut NoRegistry).unwrap();
-        install(&layout, &layout.binary, ID, &mut NoRegistry).unwrap();
+        install_plain(&layout, &fake_exe(home.path(), "v1"), ID, &mut NoRegistry).unwrap();
+        install_plain(&layout, &layout.binary, ID, &mut NoRegistry).unwrap();
         assert_eq!(fs::read_to_string(&layout.binary).unwrap(), "v1");
     }
 
@@ -374,7 +409,8 @@ mod tests {
         let layout = windows_layout(base.path());
         mark_installed(&layout, Browser::Brave);
         let mut registry = FakeRegistry::default();
-        let report = install(&layout, &fake_exe(base.path(), "v1"), ID, &mut registry).unwrap();
+        let report =
+            install_plain(&layout, &fake_exe(base.path(), "v1"), ID, &mut registry).unwrap();
         assert_eq!(report.registered, [Browser::Brave]);
         let shared = layout.shared_manifest.clone().unwrap();
         assert!(shared.is_file());
@@ -392,7 +428,7 @@ mod tests {
         let home = tempfile::tempdir().unwrap();
         let layout = macos_layout(home.path());
         mark_installed(&layout, Browser::Brave);
-        install(&layout, &fake_exe(home.path(), "v1"), ID, &mut NoRegistry).unwrap();
+        install_plain(&layout, &fake_exe(home.path(), "v1"), ID, &mut NoRegistry).unwrap();
         let report = uninstall(&layout, &mut NoRegistry).unwrap();
         assert_eq!(report.unregistered, [Browser::Brave]);
         assert!(report.leftovers.is_empty());
@@ -403,7 +439,7 @@ mod tests {
         let layout = windows_layout(base.path());
         mark_installed(&layout, Browser::Edge);
         let mut registry = FakeRegistry::default();
-        install(&layout, &fake_exe(base.path(), "v1"), ID, &mut registry).unwrap();
+        install_plain(&layout, &fake_exe(base.path(), "v1"), ID, &mut registry).unwrap();
         let report = uninstall(&layout, &mut registry).unwrap();
         assert_eq!(report.unregistered, [Browser::Edge]);
         assert!(registry.0.is_empty());
@@ -421,7 +457,7 @@ mod tests {
     fn uninstall_removes_a_stray_staged_file() {
         let home = tempfile::tempdir().unwrap();
         let layout = macos_layout(home.path());
-        install(&layout, &fake_exe(home.path(), "v1"), ID, &mut NoRegistry).unwrap();
+        install_plain(&layout, &fake_exe(home.path(), "v1"), ID, &mut NoRegistry).unwrap();
         fs::write(layout.binary.with_extension("new"), "partial").unwrap();
         let report = uninstall(&layout, &mut NoRegistry).unwrap();
         assert!(report.leftovers.is_empty());
