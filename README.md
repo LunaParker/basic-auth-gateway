@@ -138,6 +138,8 @@ When the host can't answer, the browser shows its normal login prompt, so you ca
 
 ## Security model
 
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
 - The password never reaches web pages: the extension has no content scripts and answers inside its service worker. It keeps no copy; the browser caches an accepted login per site for the session.
 - Host permissions cover only your profiles' hosts, only over https. Access left over from a failed import or edit is removed when the browser next starts.
 - Only Basic challenges are answered: proxy challenges never are, and Digest, NTLM and Negotiate get the browser's prompt. Each host in a request is answered at most once, even if the extension's background worker restarts in between. A request still open after an hour counts as new.
