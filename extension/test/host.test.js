@@ -44,6 +44,7 @@ test('getPassword maps failures to badge reasons', async () => {
   const cases = [
     [hostSend(() => ({ ok: false, error: 'not_found' })), 'no-password'],
     [hostSend(() => ({ ok: false, error: 'store_error' })), 'host-error'],
+    [async () => ({ ok: false, error: 'untrusted_caller' }), 'host-caller'],
     [async () => { throw new Error('Specified native messaging host not found.'); }, 'host-missing'],
     [async () => { throw new Error('Access to the specified native messaging host is forbidden.'); }, 'host-forbidden'],
     [async () => { throw new Error('Native host has exited.'); }, 'host-error'],

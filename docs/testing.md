@@ -32,8 +32,10 @@ Run `basic-auth-gateway uninstall` (without `--purge`), restart the browser, and
 
 ## 4. macOS only: the Keychain access list names the host
 
-- After installing a different build of the host, such as a new release, the first visit to a covered host asks once for Keychain access. Choose Always Allow; later visits don't ask. Reinstalling the same build doesn't ask.
-- `security find-generic-password -s basic-auth-gateway -a httpbin -w` in a shell asks for permission instead of printing the password. This checks casual reading only: a program running as you can still launch the installed host and ask it for the password.
+- Install a different build of the host, such as a new release. `install` says it's renewing the stored passwords, and macOS asks for Keychain access once for each; choose Allow. Visits to a covered host then don't ask. Reinstalling the same build doesn't ask either.
+- After the upgrade, **Remove profile** and saving a new password both work on a profile the previous build saved.
+- `security find-generic-password -s basic-auth-gateway -a httpbin -w` in a shell asks for permission instead of printing the password.
+- Start the installed host from a script instead of a browser, as `native-host/tests/messaging.rs` does: it answers `untrusted_caller` to everything.
 
 ## 5. Adding, editing and exporting a profile
 

@@ -6,6 +6,7 @@ export const HOST_PROBLEMS = {
   'host-missing': `This extension needs a small helper program, which isn't installed yet. ${GET_HOST}, then reload this page.`,
   'host-forbidden': "The native host does not allow this extension. Reinstall it with this extension's ID.",
   'host-outdated': `This extension needs a different version of its helper program. ${GET_HOST}, then reload this page.`,
+  'host-caller': 'On a Mac, the native host answers only Brave, Chrome and Edge, and it does not recognise this browser.',
   timeout: 'The native host did not answer. Check for a Keychain prompt.',
   'host-error': 'The native host reported an error.',
 };

@@ -4,10 +4,19 @@ use crate::install::{DEFAULT_EXTENSION_ID, valid_extension_id};
 #[derive(Debug, PartialEq, Eq)]
 pub enum Command {
     Messaging,
-    Install { extension_id: String },
-    Uninstall { purge: bool },
-    Set { profile: String, from_stdin: bool },
+    Install {
+        extension_id: String,
+    },
+    Uninstall {
+        purge: bool,
+    },
+    Set {
+        profile: String,
+        from_stdin: bool,
+    },
     Status,
+    /// macOS: stores every password again, so only this build can read them.
+    Renew,
     Version,
     Help,
 }
@@ -23,6 +32,8 @@ usage: basic-auth-gateway <command>
                                  read from stdin)
   status                         show registrations, the binary, the version and which
                                  profiles have a password
+  renew                          macOS: store every password again, so that older builds of
+                                 this program can't read them; install does this
   version                        print the version
 
 The browser starts the host itself, passing its extension origin first.";
@@ -34,6 +45,7 @@ pub fn parse(args: &[String]) -> Result<Command, String> {
         Some(origin) if origin.starts_with("chrome-extension://") => return Ok(Command::Messaging),
         Some("version" | "--version" | "-V") => Command::Version,
         Some("status") => Command::Status,
+        Some("renew") => Command::Renew,
         Some("install") => Command::Install {
             extension_id: DEFAULT_EXTENSION_ID.to_string(),
         },
@@ -101,6 +113,12 @@ mod tests {
         }
         assert_eq!(parse_strs(&["version"]), Ok(Command::Version));
         assert_eq!(parse_strs(&["--version"]), Ok(Command::Version));
+    }
+
+    #[test]
+    fn renew_takes_no_options() {
+        assert_eq!(parse_strs(&["renew"]), Ok(Command::Renew));
+        assert!(parse_strs(&["renew", "--all"]).is_err());
     }
 
     #[test]

@@ -47,11 +47,18 @@ const TEST_STORE_VAR: &str = "BASIC_AUTH_GATEWAY_TEST_STORE";
 
 /// The OS store; debug builds use memory when `BASIC_AUTH_GATEWAY_TEST_STORE=memory`.
 pub fn open() -> Box<dyn CredentialStore> {
-    #[cfg(debug_assertions)]
-    if std::env::var(TEST_STORE_VAR).as_deref() == Ok("memory") {
+    if test_store_requested() {
         return Box::new(memory::MemoryStore::default());
     }
     platform()
+}
+
+/// Never true in a release build.
+pub fn test_store_requested() -> bool {
+    #[cfg(debug_assertions)]
+    return std::env::var(TEST_STORE_VAR).as_deref() == Ok("memory");
+    #[cfg(not(debug_assertions))]
+    false
 }
 
 #[cfg(target_os = "macos")]

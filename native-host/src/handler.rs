@@ -40,6 +40,8 @@ pub enum ErrorCode {
     TooLarge,
     NotFound,
     StoreError,
+    /// macOS: something other than a browser started the host.
+    UntrustedCaller,
 }
 
 #[derive(Debug, PartialEq, Eq)]
